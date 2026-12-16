@@ -1352,9 +1352,16 @@
 
                 saveState(true);
                 savePortalData(true);
-                if (currentUserSession?.role === 'staff') refreshAllStaffUI();
-                else if (currentUserSession?.role === 'student') refreshAllStudentUI();
+                const activeTag = document.activeElement?.tagName || '';
+                const isTypingNow = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+                const hasStudentDraft = Array.from(document.querySelectorAll('textarea[id^="st-ans-"]')).some(el => el.value.trim() !== '') ||
+                    Array.from(document.querySelectorAll('input[id^="st-file-"]')).some(el => el.files && el.files.length > 0);
+                if (!silent || (!isTypingNow && !hasStudentDraft && !activeRunnerExam)) {
+                    if (currentUserSession?.role === 'staff') refreshAllStaffUI();
+                    else if (currentUserSession?.role === 'student') refreshAllStudentUI();
+                }
                 const lbl = document.getElementById('cloud-sync-label');
+
                 if (lbl) lbl.textContent = 'Tersinkron';
                 if (!silent) showToast('Data terbaru berhasil dimuat dari Cloud!', 'success');
             } catch (err) {
