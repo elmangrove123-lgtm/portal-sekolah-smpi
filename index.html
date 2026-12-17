@@ -215,7 +215,6 @@
                 <aside class="lg:col-span-3 bg-white rounded-2xl border border-emerald-100 p-3 shadow-sm space-y-1">
                     <p id="sidebar-menu-heading" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">Menu Utama</p>
 
-                    <!-- Scan Absensi Siswa TERBUKA untuk Admin, Guru Mapel & Guru Eskul -->
                     <button type="button" id="tab-btn-scan" onclick="switchStaffTab('scan')"
                         class="staff-tab-btn flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-700 text-white shadow-sm text-left w-full">
                         <span class="flex items-center gap-2"><i data-lucide="scan-line" class="w-4 h-4"></i> Scan Absensi Siswa</span>
@@ -281,7 +280,6 @@
                                 <span id="camera-status-badge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">Nonaktif</span>
                             </div>
 
-                            <!-- Pilihan Sesi Mapel / Eskul -->
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-700 mb-1">Sesi Absensi (Harian / Mapel / Eskul)</label>
@@ -298,7 +296,6 @@
                                 </div>
                             </div>
 
-                            <!-- Area Kamera Diperluas -->
                             <div class="relative rounded-2xl bg-slate-900 min-h-[360px] flex items-center justify-center overflow-hidden border-2 border-emerald-700">
                                 <div id="reader" class="w-full"></div>
                                 <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-slate-300 space-y-2 pointer-events-none">
@@ -1042,7 +1039,6 @@
     </div>
 
     <!-- ==================== MODALS ==================== -->
-    <!-- Modal Scan Barcode Guru -->
     <div id="teacher-barcode-modal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full p-5 space-y-4">
             <div class="flex items-center justify-between border-b pb-2.5">
@@ -1138,6 +1134,36 @@
         </div>
     </div>
 
+    <!-- Modal Tampilan Berhasil/Status Absensi (Siswa & Guru) -->
+    <div id="attendance-result-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] hidden items-center justify-center p-4" onclick="closeAttendanceResultModal()">
+        <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl border border-emerald-100 animate-pop-in text-center" onclick="event.stopPropagation()">
+            <div id="att-res-header" class="px-6 pt-6 pb-4 bg-gradient-to-b from-emerald-50 to-white">
+                <div id="att-res-graphic" class="w-28 h-28 mx-auto mb-3 flex items-center justify-center"></div>
+                <span id="att-res-badge" class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">BERHASIL</span>
+                <h3 id="att-res-title" class="font-extrabold text-slate-900 text-lg mt-2 leading-tight">Nama Siswa / Guru</h3>
+                <p id="att-res-role" class="text-xs font-semibold text-emerald-700 mt-0.5">Kelas VII • NIS 2026001</p>
+            </div>
+
+            <div class="px-6 pb-5 space-y-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs space-y-1.5">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500 font-medium">Sesi / Keterangan</span>
+                        <strong id="att-res-session" class="text-slate-800">Absensi Harian</strong>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500 font-medium">Waktu Tercatat</span>
+                        <strong id="att-res-time" class="font-mono text-emerald-800">07:05:12 WIB</strong>
+                    </div>
+                    <p id="att-res-message" class="pt-1.5 border-t border-slate-200 text-slate-600 text-[11px]"></p>
+                </div>
+
+                <button type="button" onclick="closeAttendanceResultModal()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+                    OK, Lanjut Scan (<span id="att-res-countdown">3</span>s)
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ==================== KONFIGURASI SUPABASE CLOUD ====================
         const SUPABASE_URL = 'https://nmpcbyoukhholfyuaxna.supabase.co';
@@ -1177,6 +1203,7 @@
         let parsedBulkItems = [], pendingElAttachment = null, cbtDraftQuestions = [];
         let activeRunnerExam = null, runnerTimerInterval = null, runnerRemainingSeconds = 0;
         let sbClient = null, sbRealtimeChannel = null, autoPullInterval = null, pendingCloudPatch = {}, cloudSyncTimer = null;
+        let attResultTimer = null, attResultCountdown = null;
 
         function injectSchoolLogos() {
             document.querySelectorAll('.js-smpi-logo-slot').forEach(el => { el.innerHTML = SMPI_LOGO_HTML; });
@@ -1269,7 +1296,6 @@
                 saveState(true);
                 savePortalData(true);
 
-                // Proteksi Typing-Aware: jangan merender ulang saat mengetik / memilih file / ujian
                 const activeTag = document.activeElement?.tagName || '';
                 const isTypingNow = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
                 const hasStudentDraft = Array.from(document.querySelectorAll('textarea[id^="st-ans-"]')).some(el => el.value.trim() !== '') ||
@@ -1573,6 +1599,83 @@
             renderSettingsForm();
         }
 
+        // ==================== MODAL HASIL ABSENSI (GAMBAR SVG) ====================
+        function getAttendanceIllustrationSVG(type) {
+            if (type === 'success' || type === 'checkout') {
+                const badgeColor = type === 'checkout' ? '#0F766E' : '#059669';
+                const ringColor = type === 'checkout' ? '#CCFBF1' : '#D1FAE5';
+                return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+                    <circle cx="60" cy="60" r="54" fill="${ringColor}"/>
+                    <circle cx="60" cy="60" r="40" fill="${badgeColor}"/>
+                    <path d="M40 61L54 75L82 46" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="26" cy="28" r="5" fill="#FBBF24"/>
+                    <circle cx="96" cy="30" r="4" fill="#34D399"/>
+                    <circle cx="94" cy="92" r="5" fill="#FBBF24"/>
+                </svg>`;
+            }
+            if (type === 'late') {
+                return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+                    <circle cx="60" cy="60" r="54" fill="#FEF3C7"/>
+                    <circle cx="60" cy="60" r="40" fill="#F59E0B"/>
+                    <path d="M60 36V62L76 72" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="28" cy="30" r="4" fill="#FCD34D"/>
+                    <circle cx="94" cy="88" r="5" fill="#F59E0B" opacity="0.5"/>
+                </svg>`;
+            }
+            return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-sm">
+                <circle cx="60" cy="60" r="54" fill="#FFE4E6"/>
+                <circle cx="60" cy="60" r="40" fill="#E11D48"/>
+                <path d="M45 45L75 75M75 45L45 75" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
+            </svg>`;
+        }
+
+        function showAttendanceResultModal({ type = 'success', badge, title, role, session, time, message }) {
+            const modal = document.getElementById('attendance-result-modal');
+            if (!modal) return;
+
+            const header = document.getElementById('att-res-header');
+            const badgeEl = document.getElementById('att-res-badge');
+            const styles = {
+                success:  { bg: 'from-emerald-50 to-white', pill: 'bg-emerald-100 text-emerald-800' },
+                checkout: { bg: 'from-teal-50 to-white',    pill: 'bg-teal-100 text-teal-800' },
+                late:     { bg: 'from-amber-50 to-white',   pill: 'bg-amber-100 text-amber-800' },
+                error:    { bg: 'from-rose-50 to-white',    pill: 'bg-rose-100 text-rose-800' }
+            };
+            const st = styles[type] || styles.success;
+
+            header.className = `px-6 pt-6 pb-4 bg-gradient-to-b ${st.bg}`;
+            badgeEl.className = `inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider ${st.pill}`;
+            badgeEl.textContent = badge;
+            document.getElementById('att-res-graphic').innerHTML = getAttendanceIllustrationSVG(type);
+            document.getElementById('att-res-title').textContent = title;
+            document.getElementById('att-res-role').textContent = role;
+            document.getElementById('att-res-session').textContent = session;
+            document.getElementById('att-res-time').textContent = `${time} WIB`;
+            document.getElementById('att-res-message').textContent = message;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (attResultTimer) clearTimeout(attResultTimer);
+            if (attResultCountdown) clearInterval(attResultCountdown);
+
+            let sec = 3;
+            const cdEl = document.getElementById('att-res-countdown');
+            if (cdEl) cdEl.textContent = sec;
+            attResultCountdown = setInterval(() => {
+                sec--;
+                if (cdEl && sec >= 0) cdEl.textContent = sec;
+            }, 1000);
+            attResultTimer = setTimeout(closeAttendanceResultModal, 3200);
+        }
+
+        function closeAttendanceResultModal() {
+            if (attResultTimer) clearTimeout(attResultTimer);
+            if (attResultCountdown) clearInterval(attResultCountdown);
+            const modal = document.getElementById('attendance-result-modal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        }
+
         // ==================== SCAN BARCODE GURU (WAJIB KARTU) ====================
         function openTeacherBarcodeModal() {
             const m = document.getElementById('teacher-barcode-modal');
@@ -1609,18 +1712,60 @@
         }
         function processTeacherBarcodeScan(code) {
             const clean = String(code || '').trim().toUpperCase();
+            const nowTime = getLocalTimeNow();
             const tch = (portalData.teacherAccounts || []).find(t => getTeacherBarcode(t) === clean || t.username.toUpperCase() === clean);
-            if (!tch) return showToast(`Kartu guru "${clean}" tidak ditemukan!`, 'error');
+            if (!tch) {
+                showAttendanceResultModal({
+                    type: 'error',
+                    badge: 'KARTU TIDAK DIKENAL',
+                    title: clean,
+                    role: 'Barcode Guru Tidak Terdaftar',
+                    session: 'Presensi Guru',
+                    time: nowTime,
+                    message: 'Pastikan kartu guru sudah dibuat di menu Kelola Akun Guru & Eskul.'
+                });
+                return showToast(`Kartu guru "${clean}" tidak ditemukan!`, 'error');
+            }
 
-            const today = getLocalTodayDate(), nowTime = getLocalTimeNow();
+            const roleLabel = tch.roleType === 'eskul'
+                ? `Pembina Eskul ${tch.eskulName || '-'}`
+                : (tch.walasClass ? `Wali Kelas ${tch.walasClass}` : 'Guru Mapel');
+            const today = getLocalTodayDate();
             const existing = (portalData.teacherAttendance || []).find(a => a.date === today && a.username === tch.username);
             if (!existing) {
                 portalData.teacherAttendance.unshift({ id: 'tatt-' + Date.now(), date: today, teacherId: tch.id, username: tch.username, teacherName: tch.name, walasClass: tch.walasClass || '', checkIn: nowTime, checkOut: '', status: 'Hadir', method: 'Barcode Kartu' });
                 showToast(`Absen MASUK Guru: ${tch.name} (${nowTime})`, 'success');
+                showAttendanceResultModal({
+                    type: 'success',
+                    badge: 'ABSEN MASUK GURU',
+                    title: tch.name,
+                    role: roleLabel,
+                    session: 'Presensi Masuk (Barcode)',
+                    time: nowTime,
+                    message: 'Selamat mengajar! Kehadiran masuk berhasil disimpan.'
+                });
             } else if (existing.status === 'Hadir' && !existing.checkOut) {
                 existing.checkOut = nowTime;
                 showToast(`Absen PULANG Guru: ${tch.name} (${nowTime})`, 'success');
+                showAttendanceResultModal({
+                    type: 'checkout',
+                    badge: 'ABSEN PULANG GURU',
+                    title: tch.name,
+                    role: roleLabel,
+                    session: 'Presensi Pulang (Barcode)',
+                    time: nowTime,
+                    message: 'Terima kasih atas dedikasi hari ini. Hati-hati di jalan!'
+                });
             } else {
+                showAttendanceResultModal({
+                    type: 'error',
+                    badge: 'SUDAH ABSEN',
+                    title: tch.name,
+                    role: roleLabel,
+                    session: 'Presensi Harian Guru',
+                    time: existing.checkOut || existing.checkIn || nowTime,
+                    message: `${tch.name} sudah menyelesaikan absensi hari ini.`
+                });
                 return showToast(`${tch.name} sudah selesai absen hari ini.`, 'info');
             }
             savePortalData(false, ['teacher_att']);
@@ -1970,16 +2115,47 @@
             const today = getLocalTodayDate(), timeNow = getLocalTimeNow();
             const subject = document.getElementById('scan-subject-select')?.value || 'Harian';
             const student = appState.students.find(s => s.nis.toLowerCase() === nis.toLowerCase());
-            if (!student) return updateFeedbackCard('error', 'NIS Tidak Ditemukan', timeNow, `Kode "${nis}" Tidak Terdaftar`, 'Pastikan siswa sudah terdaftar.');
+            if (!student) {
+                updateFeedbackCard('error', 'NIS Tidak Ditemukan', timeNow, `Kode "${nis}" Tidak Terdaftar`, 'Pastikan siswa sudah terdaftar.');
+                return showAttendanceResultModal({
+                    type: 'error',
+                    badge: 'NIS TIDAK DITEMUKAN',
+                    title: nis,
+                    role: 'Barcode Siswa Tidak Terdaftar',
+                    session: subject === 'Harian' ? 'Absensi Harian' : `Sesi: ${subject}`,
+                    time: timeNow,
+                    message: 'Pastikan siswa sudah terdaftar di menu Data Siswa & Kartu.'
+                });
+            }
 
             const existing = appState.attendance.find(a => a.date === today && a.nis === student.nis && (a.subject || 'Harian') === subject);
-            if (existing) return updateFeedbackCard('error', 'Sudah Absen', timeNow, `${student.name} (${student.className})`, `Sudah tercatat "${existing.status}" untuk ${subject} pukul ${existing.time}.`);
+            if (existing) {
+                updateFeedbackCard('error', 'Sudah Absen', timeNow, `${student.name} (${student.className})`, `Sudah tercatat "${existing.status}" untuk ${subject} pukul ${existing.time}.`);
+                return showAttendanceResultModal({
+                    type: 'error',
+                    badge: 'SUDAH ABSEN',
+                    title: student.name,
+                    role: `Siswa Kelas ${student.className} • NIS ${student.nis}`,
+                    session: subject === 'Harian' ? 'Absensi Harian' : `Sesi: ${subject}`,
+                    time: existing.time || timeNow,
+                    message: `Sudah tercatat "${existing.status}" untuk sesi ini.`
+                });
+            }
 
             const isLate = subject === 'Harian' && timeNow.substring(0, 5) > (appState.settings.cutoffTime || '14:00');
             const status = isLate ? 'Terlambat' : 'Hadir';
             appState.attendance.unshift({ id: 'att-' + Date.now(), date: today, nis: student.nis, time: timeNow, status, subject, teacherName: currentUserSession?.name || '', method });
             saveState(false, ['attendance']);
             updateFeedbackCard(isLate ? 'late' : 'success', status.toUpperCase(), timeNow, `${student.name} — Kelas ${student.className}`, `Berhasil absen (${subject}) pukul ${timeNow} WIB.`);
+            showAttendanceResultModal({
+                type: isLate ? 'late' : 'success',
+                badge: isLate ? 'TERLAMBAT' : 'ABSEN BERHASIL',
+                title: student.name,
+                role: `Siswa Kelas ${student.className} • NIS ${student.nis}`,
+                session: subject === 'Harian' ? 'Absensi Harian' : `Sesi: ${subject}`,
+                time: timeNow,
+                message: isLate ? `Melewati batas jam masuk (${appState.settings.cutoffTime} WIB).` : 'Kehadiran Anda sudah tercatat di sistem.'
+            });
             refreshAllStaffUI();
         }
         function updateFeedbackCard(type, badge, time, title, subtitle) {
@@ -2304,31 +2480,38 @@
             document.getElementById('runner-exam-subject').textContent = exam.subject; document.getElementById('runner-exam-title').textContent = exam.title;
             document.getElementById('runner-questions-container').innerHTML = exam.questions.map((q, qi) => `<div class="p-4 rounded-xl bg-slate-50 border space-y-2"><p class="font-bold text-xs sm:text-sm">${qi + 1}. ${escapeHTML(q.text)}</p>${q.options.map((opt, oi) => `<label class="flex items-center gap-2 p-2.5 rounded-lg bg-white border text-xs cursor-pointer"><input type="radio" name="q_${qi}" value="${oi}"> <span><strong>${['A', 'B', 'C', 'D'][oi]}.</strong> ${escapeHTML(opt)}</span></label>`).join('')}</div>`).join('');
             if (runnerTimerInterval) clearInterval(runnerTimerInterval);
-            runnerTimerInterval = setInterval(() => { runnerRemainingSeconds--; document.getElementById('runner-timer-display').textContent = `${String(Math.floor(runnerRemainingSeconds / 60)).padStart(2, '0')}:${String(runnerRemainingSeconds % 60).padStart(2, '0')}`; if (runnerRemainingSeconds <= 0) submitCbtExamAnswers(); }, 1000);
+            runnerTimerInterval = setInterval(() => { runnerRemainingSeconds--; document.getElementById('runner-timer-display').textContent = `${String(Math.floor(runnerRemainingSeconds / 60)).padStart(2, '0')}:${String(runnerRemainingSeconds % 60).padStart(2, '0')}`; if (runnerRemainingSeconds <= 0) { clearInterval(runnerTimerInterval); submitCbtExamAnswers(); } }, 1000);
         }
         function cancelCbtExamRunner() { if (runnerTimerInterval) clearInterval(runnerTimerInterval); activeRunnerExam = null; document.getElementById('st-cbt-runner').classList.add('hidden'); document.getElementById('st-cbt-lobby').classList.remove('hidden'); }
         function submitCbtExamAnswers() {
             if (!activeRunnerExam) return; if (runnerTimerInterval) clearInterval(runnerTimerInterval);
-            let correct = 0; activeRunnerExam.questions.forEach((q, qi) => { const c = document.querySelector(`input[name="q_${qi}"]:checked`); if (c && parseInt(c.value, 10) === q.answerIndex) correct++; });
+            let correct = 0; activeRunnerExam.questions.forEach((q, qi) => { const sel = document.querySelector(`input[name="q_${qi}"]:checked`); if (sel && parseInt(sel.value, 10) === q.answerIndex) correct++; });
             const score = Math.round((correct / activeRunnerExam.questions.length) * 100);
-            portalData.cbtResults.unshift({ id: 'res-' + Date.now(), examId: activeRunnerExam.id, nis: currentUserSession.nis, studentName: currentUserSession.name, className: currentUserSession.className, correctCount: correct, totalQuestions: activeRunnerExam.questions.length, score, submittedAt: getLocalTodayDate() });
-            savePortalData(false, ['exam_results']); activeRunnerExam = null;
-            document.getElementById('st-cbt-runner').classList.add('hidden'); document.getElementById('st-cbt-lobby').classList.remove('hidden');
-            refreshAllStudentUI(); showToast(`Ujian selesai! Nilai Anda: ${score}`, 'success');
+            portalData.cbtResults.unshift({ id: 'res-' + Date.now(), examId: activeRunnerExam.id, nis: currentUserSession.nis, studentName: currentUserSession.name, className: currentUserSession.className, correctCount: correct, totalQuestions: activeRunnerExam.questions.length, score, date: getLocalTodayDate() });
+            savePortalData(false, ['exam_results']); showToast(`Ujian selesai! Nilai: ${score}`, 'success');
+            activeRunnerExam = null; document.getElementById('st-cbt-runner').classList.add('hidden'); document.getElementById('st-cbt-lobby').classList.remove('hidden');
+            renderStudentCbtLobby();
         }
 
-        function openConfirmModal(title, msg, onYes) { document.getElementById('confirm-modal-title').textContent = title; document.getElementById('confirm-modal-message').textContent = msg; document.getElementById('confirm-modal-yes-btn').onclick = () => { closeConfirmModal(); onYes(); }; document.getElementById('confirm-modal').classList.remove('hidden'); document.getElementById('confirm-modal').classList.add('flex'); }
+        function openConfirmModal(title, message, onConfirm) { document.getElementById('confirm-modal-title').textContent = title; document.getElementById('confirm-modal-message').textContent = message; document.getElementById('confirm-modal-yes-btn').onclick = () => { closeConfirmModal(); onConfirm(); }; document.getElementById('confirm-modal').classList.remove('hidden'); document.getElementById('confirm-modal').classList.add('flex'); }
         function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); document.getElementById('confirm-modal').classList.remove('flex'); }
 
-        window.addEventListener('DOMContentLoaded', async () => {
-            injectSchoolLogos(); loadState(); updateLiveClock(); setInterval(updateLiveClock, 1000);
-            const today = getLocalTodayDate(), month = getLocalCurrentMonth();
-            ['recap-filter-month'].forEach(id => { const e = document.getElementById(id); if (e) e.value = month; });
-            ['recap-filter-date', 'teacher-att-date-filter'].forEach(id => { const e = document.getElementById(id); if (e) e.value = today; });
+        async function initApp() {
+            injectSchoolLogos();
+            loadState();
+            const dEl = document.getElementById('recap-filter-date'); if (dEl) dEl.value = getLocalTodayDate();
+            const mEl = document.getElementById('recap-filter-month'); if (mEl) mEl.value = getLocalCurrentMonth();
+            const tDtEl = document.getElementById('teacher-att-date-filter'); if (tDtEl) tDtEl.value = getLocalTodayDate();
+            updateLiveClock(); setInterval(updateLiveClock, 1000); safeCreateIcons();
+
+            if (initSupabaseClient()) {
+                await pullFromSupabase(true);
+                startRealtimeAndAutoSync();
+            }
             try { const saved = sessionStorage.getItem(SESSION_KEY); if (saved) startSession(JSON.parse(saved)); } catch (e) {}
-            safeCreateIcons();
-            if (initSupabaseClient()) { await pullFromSupabase(true); startRealtimeAndAutoSync(); }
-        });
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
     </script>
 </body>
 </html>
