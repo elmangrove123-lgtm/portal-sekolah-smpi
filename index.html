@@ -18,11 +18,13 @@
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         @keyframes popIn { 0% { transform: scale(0.95); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         .animate-pop-in { animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-        /* Kamera Scanner Diperluas */
-        #reader, #guru-reader { width: 100% !important; min-height: 360px !important; }
-        #reader video, #guru-reader video { border-radius: 0.75rem !important; object-fit: cover !important; min-height: 360px !important; width: 100% !important; }
+        /* Kamera Scanner QR & Barcode Diperluas Maksimal */
+        #reader, #guru-reader { width: 100% !important; min-height: 460px !important; }
+        #reader video, #guru-reader video { border-radius: 0.75rem !important; object-fit: cover !important; min-height: 460px !important; width: 100% !important; }
+        #reader__scan_region, #guru-reader__scan_region { min-height: 420px !important; display: flex !important; align-items: center !important; justify-content: center !important; }
         @media (max-width: 640px) {
-            #reader, #guru-reader, #reader video, #guru-reader video { min-height: 380px !important; }
+            #reader, #guru-reader, #reader video, #guru-reader video { min-height: 420px !important; }
+            #reader__scan_region, #guru-reader__scan_region { min-height: 380px !important; }
         }
         @media print {
             body * { visibility: hidden !important; }
@@ -296,7 +298,7 @@
                                 </div>
                             </div>
 
-                            <div class="relative rounded-2xl bg-slate-900 min-h-[360px] flex items-center justify-center overflow-hidden border-2 border-emerald-700">
+                            <div class="relative rounded-2xl bg-slate-900 min-h-[460px] flex items-center justify-center overflow-hidden border-2 border-emerald-700">
                                 <div id="reader" class="w-full"></div>
                                 <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-slate-300 space-y-2 pointer-events-none">
                                     <i data-lucide="camera" class="w-12 h-12 text-emerald-400"></i>
@@ -535,11 +537,16 @@
 
                             <div class="lg:col-span-7 space-y-5">
                                 <div class="bg-white rounded-2xl border border-emerald-100 p-5 shadow-sm space-y-3">
-                                    <div class="flex items-center justify-between">
-                                        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Daftar Materi & Tugas Aktif</h3>
-                                        <span id="el-total-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">0 Konten</span>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Daftar Materi & Tugas Aktif (Per Rombel)</h3>
+                                        <div class="flex items-center gap-2">
+                                            <select id="el-list-filter-class" onchange="renderStaffElearningTab()" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold bg-slate-50 outline-none focus:border-emerald-600">
+                                                <option value="ALL">Semua Rombel</option>
+                                            </select>
+                                            <span id="el-total-badge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">0 Konten</span>
+                                        </div>
                                     </div>
-                                    <div id="staff-elearning-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+                                    <div id="staff-elearning-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1"></div>
                                 </div>
 
                                 <div class="bg-white rounded-2xl border border-emerald-100 p-5 shadow-sm space-y-4">
@@ -1045,7 +1052,7 @@
                 <h3 class="font-extrabold text-slate-900 text-base">Scan Barcode Kartu Guru</h3>
                 <button type="button" onclick="closeTeacherBarcodeModal()" class="text-xs font-bold text-rose-600">Tutup</button>
             </div>
-            <div class="relative rounded-2xl bg-slate-900 min-h-[360px] overflow-hidden border-2 border-emerald-700">
+            <div class="relative rounded-2xl bg-slate-900 min-h-[460px] overflow-hidden border-2 border-emerald-700">
                 <div id="guru-reader" class="w-full"></div>
             </div>
             <form onsubmit="handleManualTeacherBarcode(event)" class="flex gap-2">
@@ -1169,29 +1176,781 @@
         const SUPABASE_URL = 'https://nmpcbyoukhholfyuaxna.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_ls_CYneaTnD7j4tEyfoB_A_O6qHk5xv';
 
-        const STORAGE_KEY = 'smpi_nurul_ummah_state_v2';
-        const PORTAL_EXTRA_KEY = 'smpi_nurul_ummah_portal_v2';
+        const STORAGE_KEY = 'smpi_nurul_ummah_state_v3';
+        const PORTAL_EXTRA_KEY = 'smpi_nurul_ummah_portal_v3';
         const SESSION_KEY = 'smpi_nurul_ummah_session_v2';
 
-        const DEFAULT_SETTINGS = { schoolName: 'SMPI NURUL UMMAH', cutoffTime: '14:00', headmasterName: 'Kepala SMPI Nurul Ummah', homeroomName: 'Wali Kelas' };
-        const DEFAULT_ADMIN_ACCOUNT = { name: 'Administrator Sekolah', username: 'admin', password: '123', staffRole: 'admin' };
+        const DEFAULT_SETTINGS = {"schoolName": "SMPI NURUL UMMAH", "cutoffTime": "13:00", "headmasterName": "-", "homeroomName": "-"};
+        const DEFAULT_ADMIN_ACCOUNT = {"name": "Administrator Sekolah", "password": "123", "username": "admin", "staffRole": "admin"};
         const DEFAULT_TEACHER_ACCOUNTS = [
-            { id: 'tch-default-1', name: 'Guru IPA & Informatika', username: 'guru', password: '123', roleType: 'mapel', walasClass: 'VII', eskulName: '', barcode: 'GURU-GURU', subjects: ['Ilmu Pengetahuan Alam (IPA)', 'Informatika'] }
-        ];
+        {
+                "id": "tch-1797481074330",
+                "name": "Heriyana Djunaedi, S.Pd.I",
+                "barcode": "GURU-IPS",
+                "password": "09",
+                "roleType": "mapel",
+                "subjects": [
+                        "Ilmu Pengetahuan Sosial (IPS)"
+                ],
+                "username": "ips",
+                "eskulName": "",
+                "walasClass": "IX"
+        },
+        {
+                "id": "tch-1797481037488",
+                "name": "Didim, S.Pd.I",
+                "barcode": "GURU-SUNDA",
+                "password": "08",
+                "roleType": "mapel",
+                "subjects": [
+                        "Bahasa Sunda"
+                ],
+                "username": "sunda",
+                "eskulName": "",
+                "walasClass": "VIII"
+        },
+        {
+                "id": "tch-1797480992250",
+                "name": "Zaelani Hidayat, S.Pd.I",
+                "barcode": "GURU-PJOK_PPKN",
+                "password": "04",
+                "roleType": "mapel",
+                "subjects": [
+                        "Pendidikan Pancasila",
+                        "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)"
+                ],
+                "username": "pjok_ppkn",
+                "eskulName": "",
+                "walasClass": "VII"
+        },
+        {
+                "id": "tch-1797480960464",
+                "name": "Sri Dania Amanda Fitri",
+                "barcode": "GURU-PAI_SENI RUPA",
+                "password": "03",
+                "roleType": "mapel",
+                "subjects": [
+                        "Pendidikan Agama Islam dan Budi Pekerti",
+                        "Seni Budaya / Prakarya"
+                ],
+                "username": "pai_seni rupa",
+                "eskulName": "",
+                "walasClass": ""
+        },
+        {
+                "id": "tch-1797480924587",
+                "name": "Ijud Syukron",
+                "barcode": "GURU-ARAB",
+                "password": "02",
+                "roleType": "mapel",
+                "subjects": [
+                        "Bahasa Arab"
+                ],
+                "username": "arab",
+                "eskulName": "",
+                "walasClass": ""
+        },
+        {
+                "id": "tch-1797480889144",
+                "name": "Alisa Zainurohmah",
+                "barcode": "GURU-INDONESIA",
+                "password": "01",
+                "roleType": "mapel",
+                "subjects": [
+                        "Bahasa Indonesia"
+                ],
+                "username": "indonesia",
+                "eskulName": "",
+                "walasClass": ""
+        },
+        {
+                "id": "tch-1797480855579",
+                "name": "Hanna Pertiwi, S.E",
+                "barcode": "GURU-MTK_INGGRIS",
+                "password": "0607",
+                "roleType": "mapel",
+                "subjects": [
+                        "Matematika",
+                        "Bahasa Inggris"
+                ],
+                "username": "mtk_inggris",
+                "eskulName": "",
+                "walasClass": ""
+        },
+        {
+                "id": "tch-default-1",
+                "name": "Abdul Azis Hidayatullah",
+                "barcode": "GURU-IPA_INFORMATIKA",
+                "password": "0905",
+                "roleType": "mapel",
+                "subjects": [
+                        "Ilmu Pengetahuan Alam (IPA)",
+                        "Informatika"
+                ],
+                "username": "ipa_informatika",
+                "eskulName": "",
+                "walasClass": ""
+        }
+];
         const SMP_SUBJECTS = [
             'Pendidikan Agama Islam dan Budi Pekerti', 'Pendidikan Pancasila', 'Bahasa Indonesia', 'Matematika',
             'Ilmu Pengetahuan Alam (IPA)', 'Ilmu Pengetahuan Sosial (IPS)', 'Bahasa Inggris',
             'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Informatika', 'Seni Budaya / Prakarya', 'Bahasa Sunda', 'Bahasa Arab'
         ];
         const BACKUP_STUDENTS = [
-            { nis: '2026001', name: 'Ahmad Fauzan', className: 'VII' },
-            { nis: '2026002', name: 'Siti Nurhaliza', className: 'VII' },
-            { nis: '2026003', name: 'Muhammad Rizki', className: 'VIII' },
-            { nis: '2026004', name: 'Nabila Putri', className: 'VIII' },
-            { nis: '2026005', name: 'Dimas Saputra', className: 'IX' },
-            { nis: '2026006', name: 'Aulia Rahma', className: 'IX' }
-        ];
-        const BACKUP_ATTENDANCE = [];
+        {
+                "nis": "2026001",
+                "name": "AZKIA AULIA AZHANNY",
+                "className": "VII"
+        },
+        {
+                "nis": "2026002",
+                "name": "SITI NURAH",
+                "className": "VII"
+        },
+        {
+                "nis": "2026003",
+                "name": "SITI AZZAHRA AL MUTMAINNAH",
+                "className": "VII"
+        },
+        {
+                "nis": "2026004",
+                "name": "MAULANA SYARIF HIDAYATULLAH",
+                "className": "VII"
+        },
+        {
+                "nis": "2026005",
+                "name": "MUHAMAD RAMDAN ASEGAP",
+                "className": "VII"
+        },
+        {
+                "nis": "2026006",
+                "name": "MUHAMAD RAJO",
+                "className": "VII"
+        },
+        {
+                "nis": "2026007",
+                "name": "M.FADLAN ALFADILAH",
+                "className": "VII"
+        },
+        {
+                "nis": "2026008",
+                "name": "IMAM PRIANGGA",
+                "className": "VII"
+        },
+        {
+                "nis": "2026009",
+                "name": "PAJRI MAULANA",
+                "className": "VII"
+        },
+        {
+                "nis": "2026010",
+                "name": "PRADITA RAYTAMA",
+                "className": "VII"
+        },
+        {
+                "nis": "2025001",
+                "name": "ADELIYA NUR'ROHMAN",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025002",
+                "name": "ADITIA ISKANDAR MARTADINATA",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025003",
+                "name": "MUHAMAD FADLI UBAIDILAH",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025004",
+                "name": "MUHAMAD FIKRI MAULANA",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025005",
+                "name": "MUHAMAD GHANI AKBAR",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025006",
+                "name": "MUHAMAD PAJRI RAMADHAN",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025007",
+                "name": "MUHAMAD ALFARIZI",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025008",
+                "name": "NABIL PUTRA ALFANDI",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025009",
+                "name": "SITI ZAHRA HOMSAH",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025010",
+                "name": "SITI ZAHRAH",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025011",
+                "name": "SITI ZASKIA MAULIDA",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025012",
+                "name": "TESAR SUPRIATNA",
+                "className": "VIII"
+        },
+        {
+                "nis": "2025013",
+                "name": "YUNI",
+                "className": "VIII"
+        },
+        {
+                "nis": "2024001",
+                "name": "ABDUL NAWAF",
+                "className": "IX"
+        },
+        {
+                "nis": "2024002",
+                "name": "ALENA NAZWA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024003",
+                "name": "ARDITA NUR APRILIA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024004",
+                "name": "AVIKA FITRI SAKSANIO",
+                "className": "IX"
+        },
+        {
+                "nis": "2024005",
+                "name": "ERIKC",
+                "className": "IX"
+        },
+        {
+                "nis": "2024006",
+                "name": "HAIDIR",
+                "className": "IX"
+        },
+        {
+                "nis": "2024007",
+                "name": "HOWERUL NISA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024008",
+                "name": "KHANZA HANIFHA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024009",
+                "name": "M WILDAN M",
+                "className": "IX"
+        },
+        {
+                "nis": "2024010",
+                "name": "M. RIFKI ALIANSAH TAHIR",
+                "className": "IX"
+        },
+        {
+                "nis": "2024011",
+                "name": "M.AJI FIRMANSYAH",
+                "className": "IX"
+        },
+        {
+                "nis": "2024012",
+                "name": "M.RAY SETIAWAN",
+                "className": "IX"
+        },
+        {
+                "nis": "2024013",
+                "name": "MAULANA WAHDAN",
+                "className": "IX"
+        },
+        {
+                "nis": "2024014",
+                "name": "MUHAMAD FATEH MAUSILLY",
+                "className": "IX"
+        },
+        {
+                "nis": "2024015",
+                "name": "MUHAMAD GILANG RAMADAN",
+                "className": "IX"
+        },
+        {
+                "nis": "2024016",
+                "name": "MUHAMAD HANAPI",
+                "className": "IX"
+        },
+        {
+                "nis": "2024017",
+                "name": "MUHAMAD IRPAN MAULANA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024018",
+                "name": "MUHAMAD MAULANA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024019",
+                "name": "MUHAMAD NAJRIL ILHAM",
+                "className": "IX"
+        },
+        {
+                "nis": "2024020",
+                "name": "MUHAMAD NASIR",
+                "className": "IX"
+        },
+        {
+                "nis": "2024021",
+                "name": "MUHAMAD ZINDAN",
+                "className": "IX"
+        },
+        {
+                "nis": "2024022",
+                "name": "MUHAMMAD NAZMUDIN",
+                "className": "IX"
+        },
+        {
+                "nis": "2024024",
+                "name": "SITI RIANA LESTARI",
+                "className": "IX"
+        },
+        {
+                "nis": "2024025",
+                "name": "SUNDARI DANIA AL FITRI",
+                "className": "IX"
+        },
+        {
+                "nis": "2024026",
+                "name": "SYIFA AMELIA",
+                "className": "IX"
+        },
+        {
+                "nis": "2024027",
+                "name": "WILDANIS SIHAB",
+                "className": "IX"
+        },
+        {
+                "nis": "2024023",
+                "name": "SEPTIANISSA KURNIAWATI",
+                "className": "IX"
+        }
+];
+        const BACKUP_ATTENDANCE = [
+        {
+                "id": "att-1796185950694",
+                "nis": "2024006",
+                "date": "2026-12-02",
+                "time": "11:32:30",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185946682",
+                "nis": "2024019",
+                "date": "2026-12-02",
+                "time": "11:32:26",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185939540",
+                "nis": "2024026",
+                "date": "2026-12-02",
+                "time": "11:32:19",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185937783",
+                "nis": "2024025",
+                "date": "2026-12-02",
+                "time": "11:32:17",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185934699",
+                "nis": "2024022",
+                "date": "2026-12-02",
+                "time": "11:32:14",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185931396",
+                "nis": "2024015",
+                "date": "2026-12-02",
+                "time": "11:32:11",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185926072",
+                "nis": "2024011",
+                "date": "2026-12-02",
+                "time": "11:32:06",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185922656",
+                "nis": "2024001",
+                "date": "2026-12-02",
+                "time": "11:32:02",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185895411",
+                "nis": "2024018",
+                "date": "2026-12-02",
+                "time": "11:31:35",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185884094",
+                "nis": "2024005",
+                "date": "2026-12-02",
+                "time": "11:31:24",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185871261",
+                "nis": "2024010",
+                "date": "2026-12-02",
+                "time": "11:31:11",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185855034",
+                "nis": "2024017",
+                "date": "2026-12-02",
+                "time": "11:30:55",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185844847",
+                "nis": "2024013",
+                "date": "2026-12-02",
+                "time": "11:30:44",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185792943",
+                "nis": "2024027",
+                "date": "2026-12-02",
+                "time": "11:29:52",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185788036",
+                "nis": "2024021",
+                "date": "2026-12-02",
+                "time": "11:29:48",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185775266",
+                "nis": "2024014",
+                "date": "2026-12-02",
+                "time": "11:29:35",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185702920",
+                "nis": "2024009",
+                "date": "2026-12-02",
+                "time": "11:28:22",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185686937",
+                "nis": "2024020",
+                "date": "2026-12-02",
+                "time": "11:28:06",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185667541",
+                "nis": "2024012",
+                "date": "2026-12-02",
+                "time": "11:27:47",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185660594",
+                "nis": "2024016",
+                "date": "2026-12-02",
+                "time": "11:27:40",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185625888",
+                "nis": "2024003",
+                "date": "2026-12-02",
+                "time": "11:27:05",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185592856",
+                "nis": "2024004",
+                "date": "2026-12-02",
+                "time": "11:26:32",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185540545",
+                "nis": "2024024",
+                "date": "2026-12-02",
+                "time": "11:25:40",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185531111",
+                "nis": "2024008",
+                "date": "2026-12-02",
+                "time": "11:25:31",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185478627",
+                "nis": "2024007",
+                "date": "2026-12-02",
+                "time": "11:24:38",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185467871",
+                "nis": "2024002",
+                "date": "2026-12-02",
+                "time": "11:24:27",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185448095",
+                "nis": "2024023",
+                "date": "2026-12-02",
+                "time": "11:24:08",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185218141",
+                "nis": "2025004",
+                "date": "2026-12-02",
+                "time": "11:20:18",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185214913",
+                "nis": "2025013",
+                "date": "2026-12-02",
+                "time": "11:20:14",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185208114",
+                "nis": "2025002",
+                "date": "2026-12-02",
+                "time": "11:20:10",
+                "method": "Input Manual",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185179648",
+                "nis": "2025005",
+                "date": "2026-12-02",
+                "time": "11:19:39",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185169467",
+                "nis": "2025007",
+                "date": "2026-12-02",
+                "time": "11:19:29",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185158779",
+                "nis": "2025008",
+                "date": "2026-12-02",
+                "time": "11:19:18",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185139680",
+                "nis": "2025003",
+                "date": "2026-12-02",
+                "time": "11:18:59",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185132500",
+                "nis": "2025006",
+                "date": "2026-12-02",
+                "time": "11:18:52",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185128130",
+                "nis": "2025012",
+                "date": "2026-12-02",
+                "time": "11:18:48",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185116823",
+                "nis": "2025009",
+                "date": "2026-12-02",
+                "time": "11:18:36",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185107511",
+                "nis": "2025001",
+                "date": "2026-12-02",
+                "time": "11:18:27",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185066686",
+                "nis": "2025011",
+                "date": "2026-12-02",
+                "time": "11:17:46",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796185036922",
+                "nis": "2025010",
+                "date": "2026-12-02",
+                "time": "11:17:16",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181797037",
+                "nis": "2026006",
+                "date": "2026-12-02",
+                "time": "10:23:17",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181787461",
+                "nis": "2026010",
+                "date": "2026-12-02",
+                "time": "10:23:07",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181776010",
+                "nis": "2026005",
+                "date": "2026-12-02",
+                "time": "10:22:56",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181751820",
+                "nis": "2026007",
+                "date": "2026-12-02",
+                "time": "10:22:31",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181745142",
+                "nis": "2026001",
+                "date": "2026-12-02",
+                "time": "10:22:25",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181741536",
+                "nis": "2026003",
+                "date": "2026-12-02",
+                "time": "10:22:21",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181736481",
+                "nis": "2026002",
+                "date": "2026-12-02",
+                "time": "10:22:16",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181720860",
+                "nis": "2026009",
+                "date": "2026-12-02",
+                "time": "10:22:00",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181711922",
+                "nis": "2026004",
+                "date": "2026-12-02",
+                "time": "10:21:51",
+                "method": "Kamera",
+                "status": "Hadir"
+        },
+        {
+                "id": "att-1796181682292",
+                "nis": "2026008",
+                "date": "2026-12-02",
+                "time": "10:21:22",
+                "method": "Kamera",
+                "status": "Hadir"
+        }
+];
         const SMPI_LOGO_SVG = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full"><circle cx="32" cy="32" r="30" fill="#065F46" stroke="#FBBF24" stroke-width="3"/><path d="M18 42C24 38 30 38 32 42C34 38 40 38 46 42V22C40 18 34 18 32 22C30 18 24 18 18 22V42Z" fill="#FFFFFF"/><path d="M32 13L34.2 18.2L39.8 18.7L35.5 22.3L36.8 27.8L32 24.9L27.2 27.8L28.5 22.3L24.2 18.7L29.8 18.2L32 13Z" fill="#FBBF24"/></svg>`;
         const SMPI_LOGO_HTML = `<img src="./logo-smp.png" alt="Logo SMPI Nurul Ummah" class="w-full h-full object-contain" onerror="this.outerHTML=SMPI_LOGO_SVG">`;
 
@@ -1379,10 +2138,16 @@
         function createInitialPortalData() {
             return {
                 adminAccount: { ...DEFAULT_ADMIN_ACCOUNT },
-                elearningItems: [], submissions: [], cbtExams: [], cbtResults: [], eraporGrades: {},
+                elearningItems: [],
+                submissions: [{"id": "sub-1797477848713", "nis": "2024026", "grade": 90, "answer": "y", "itemId": "el-1797477809100", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-17", "fileAttachment": null}, {"id": "sub-1797474347491", "nis": "2024026", "grade": 90, "answer": "ipa adalah ilmu pengetahuan alam", "itemId": "el-1797474317397", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-17", "fileAttachment": null}, {"id": "sub-1797435268168", "nis": "2024026", "grade": 90, "answer": "bioteknologi adalah ilmu yang mempelajari tentang makhluk hidup dan seisinya adapun bioteknologi di bagi menjadi dua yaitu konvensional dan alami", "itemId": "el-1797435191230", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-16", "fileAttachment": null}, {"id": "sub-1797434030100", "nis": "2024026", "grade": 90, "answer": "ilmu makhluk hidup", "itemId": "el-1797433941581", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-16", "fileAttachment": null}, {"id": "sub-1797429961272", "nis": "2026004", "grade": 89, "itemId": "el-1797429979030", "className": "VII", "answerText": "kokokk", "studentFile": null, "studentName": "MAULANA SYARIF HIDAYATULLAH", "submittedAt": "2026-12-16 21:06:01"}, {"id": "sub-1797429830653", "nis": "2026004", "grade": 85, "itemId": "el-1797429819316", "className": "VII", "answerText": "bio adalah", "studentFile": null, "studentName": "MAULANA SYARIF HIDAYATULLAH", "submittedAt": "2026-12-16 21:03:50"}],
+                cbtExams: [],
+                cbtResults: [{"id": "res-1797429598146", "nis": "2026004", "date": "2026-12-16", "score": 0, "examId": "cbt-1797429544476", "subject": "Ilmu Pengetahuan Alam (IPA)", "className": "VII", "examTitle": "BIIO", "studentName": "MAULANA SYARIF HIDAYATULLAH", "correctCount": 0, "totalQuestions": 1}],
+                eraporGrades: {"2026001_Ganjil 2026/2027": {"Matematika": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Matematika."}, "Informatika": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Informatika."}, "Bahasa Sunda": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Bahasa Sunda."}, "Bahasa Inggris": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Bahasa Inggris."}, "Bahasa Indonesia": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Bahasa Indonesia."}, "Pendidikan Pancasila": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Pendidikan Pancasila."}, "Seni Budaya dan Prakarya": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Seni Budaya dan Prakarya."}, "Ilmu Pengetahuan Alam (IPA)": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Ilmu Pengetahuan Alam (IPA)."}, "Ilmu Pengetahuan Sosial (IPS)": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Ilmu Pengetahuan Sosial (IPS)."}, "Pendidikan Agama Islam dan Budi Pekerti": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Pendidikan Agama Islam dan Budi Pekerti."}, "Pendidikan Jasmani, Olahraga, dan Kesehatan": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Pendidikan Jasmani, Olahraga, dan Kesehatan."}}, "2026004_Ganjil 2026/2027": {"Ilmu Pengetahuan Alam (IPA)": {"score": 0, "description": "Menunjukkan penguasaan yang baik pada materi Ilmu Pengetahuan Alam (IPA), perlu pengayaan lanjutan."}}, "2024001__Ganjil 2026/2027": {}, "2024002__Ganjil 2026/2027": {}, "2024003__Ganjil 2026/2027": {}, "2024004__Ganjil 2026/2027": {}, "2024005__Ganjil 2026/2027": {}, "2024006__Ganjil 2026/2027": {}, "2024007__Ganjil 2026/2027": {}, "2024008__Ganjil 2026/2027": {}, "2024009__Ganjil 2026/2027": {}, "2024010__Ganjil 2026/2027": {}, "2024011__Ganjil 2026/2027": {}, "2024012__Ganjil 2026/2027": {}, "2024013__Ganjil 2026/2027": {}, "2024014__Ganjil 2026/2027": {}, "2024015__Ganjil 2026/2027": {}, "2024016__Ganjil 2026/2027": {}, "2024017__Ganjil 2026/2027": {}, "2024018__Ganjil 2026/2027": {}, "2024019__Ganjil 2026/2027": {}, "2024020__Ganjil 2026/2027": {}, "2024021__Ganjil 2026/2027": {}, "2024022__Ganjil 2026/2027": {}, "2024023__Ganjil 2026/2027": {}, "2024024__Ganjil 2026/2027": {}, "2024025__Ganjil 2026/2027": {}, "2024026__Ganjil 2026/2027": {}, "2024027__Ganjil 2026/2027": {}, "2025001__Ganjil 2026/2027": {}, "2025002__Ganjil 2026/2027": {}, "2025003__Ganjil 2026/2027": {}, "2025004__Ganjil 2026/2027": {}, "2025005__Ganjil 2026/2027": {}, "2025006__Ganjil 2026/2027": {}, "2025007__Ganjil 2026/2027": {}, "2025008__Ganjil 2026/2027": {}, "2025009__Ganjil 2026/2027": {}, "2025010__Ganjil 2026/2027": {}, "2025011__Ganjil 2026/2027": {}, "2025012__Ganjil 2026/2027": {}, "2025013__Ganjil 2026/2027": {}, "2026001__Ganjil 2026/2027": {}, "2026002__Ganjil 2026/2027": {}, "2026003__Ganjil 2026/2027": {}, "2026004__Ganjil 2026/2027": {}, "2026005__Ganjil 2026/2027": {}, "2026006__Ganjil 2026/2027": {}, "2026007__Ganjil 2026/2027": {}, "2026008__Ganjil 2026/2027": {}, "2026009__Ganjil 2026/2027": {}, "2026010__Ganjil 2026/2027": {}},
                 teacherAccounts: JSON.parse(JSON.stringify(DEFAULT_TEACHER_ACCOUNTS)),
-                teacherAttendance: [], studentLeaves: [], teacherLeaves: [],
-                announcements: [{ id: 'ann-1', tag: 'Info Akademik', title: 'Selamat Datang di Portal Akademik SMPI Nurul Ummah', body: 'Gunakan kartu barcode untuk absensi serta cek menu Tugas dan CBT secara berkala.', date: getLocalTodayDate() }]
+                teacherAttendance: [{"id": "tatt-1797429681816", "date": "2026-12-16", "status": "Hadir", "checkIn": "21:01:21", "checkOut": "21:01:45", "username": "guru_ipa", "teacherId": "tch-default-1", "walasClass": "", "teacherName": "Guru IPA & Informatika"}],
+                studentLeaves: [{"id": "sleave-1797429626925", "nis": "2026004", "date": "2026-12-16", "type": "Sakit", "reason": "Sakit flu", "status": "Disetujui", "className": "VII", "createdAt": "2026-12-16", "reviewedBy": "Administrator SMPI Nurul Ummah", "studentName": "MAULANA SYARIF HIDAYATULLAH", "fileAttachment": null}],
+                teacherLeaves: [{"id": "tleave-1797476985863", "date": "2026-12-17", "type": "Izin", "reason": "skit demam", "status": "Disetujui", "username": "ipa_informatika", "createdAt": "2026-12-17", "reviewedBy": "Administrator Sekolah", "walasClass": "", "teacherName": "Guru IPA & Informatika", "fileAttachment": null}],
+                announcements: [{"id": "ann-1", "tag": "Info Akademik", "body": "Gunakan kartu barcode untuk absensi harian serta cek menu Tugas dan CBT secara berkala.", "date": "2026-12-16", "title": "Selamat Datang di Portal Akademik SMPI Nurul Ummah"}]
             };
         }
 
@@ -1690,7 +2455,7 @@
         async function startGuruCameraScanner() {
             try {
                 if (!guruQrCode) guruQrCode = new Html5Qrcode('guru-reader');
-                await guruQrCode.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 300, height: 180 } }, (text) => {
+                await guruQrCode.start({ facingMode: 'environment' }, { fps: 12, qrbox: (vw, vh) => ({ width: Math.min(Math.floor(vw * 0.85), 420), height: Math.min(Math.floor(vh * 0.65), 260) }) }, (text) => {
                     const now = Date.now();
                     if (text === lastScannedCode && now - lastScannedTimestamp < 2500) return;
                     lastScannedCode = text; lastScannedTimestamp = now;
@@ -2178,7 +2943,7 @@
             errorBox.classList.add('hidden');
             try {
                 if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
-                await html5QrCode.start({ facingMode: 'environment' }, { fps: 12, qrbox: { width: 300, height: 180 } }, (text) => {
+                await html5QrCode.start({ facingMode: 'environment' }, { fps: 12, qrbox: (vw, vh) => ({ width: Math.min(Math.floor(vw * 0.85), 420), height: Math.min(Math.floor(vh * 0.65), 260) }) }, (text) => {
                     const now = Date.now();
                     if (text === lastScannedCode && now - lastScannedTimestamp < 2500) return;
                     lastScannedCode = text; lastScannedTimestamp = now;
@@ -2228,27 +2993,51 @@
             if (typeof XLSX === 'undefined') return showToast('Library Excel tidak tersedia.', 'error');
             const allowed = getAllowedSubjectsForSession();
             const tasks = portalData.elearningItems.filter(i => i.type === 'Tugas' && allowed.includes(i.subject));
-            if (tasks.length === 0) return showToast('Belum ada tugas untuk direkap.', 'warning');
+            const subs = portalData.submissions || [];
+            if (tasks.length === 0 && subs.length === 0) return showToast('Belum ada tugas atau nilai untuk direkap.', 'warning');
 
-            const scopedStudents = getScopedStudentsForStaff();
-            const header = ['No', 'NIS', 'Nama Siswa', 'Kelas', ...tasks.map(t => `${t.title} (${t.subject})`), 'Rata-Rata'];
-            const aoa = [header];
-            scopedStudents.forEach((s, idx) => {
-                let total = 0, cnt = 0;
-                const rowScores = tasks.map(t => {
-                    const sub = portalData.submissions.find(x => x.itemId === t.id && x.nis === s.nis);
-                    if (sub && sub.grade !== null && sub.grade !== undefined && sub.grade !== '') {
-                        const n = Number(sub.grade);
-                        if (!isNaN(n)) { total += n; cnt++; return n; }
-                    }
-                    return '';
-                });
-                aoa.push([idx + 1, s.nis, s.name, s.className, ...rowScores, cnt ? (total / cnt).toFixed(1) : '']);
-            });
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Rekap_Nilai_Tugas');
-            XLSX.writeFile(wb, `Rekap_Nilai_Tugas_${getLocalTodayDate()}.xlsx`);
-            showToast('Rekap Excel nilai tugas berhasil diunduh!', 'success');
+            const scopedStudents = getScopedStudentsForStaff();
+            const classes = [...new Set(scopedStudents.map(s => s.className))].sort();
+
+            const buildSheet = (studentList, taskList) => {
+                // Include fallback task columns for orphaned submissions in backup
+                const knownIds = new Set(taskList.map(t => t.id));
+                const extraTasks = [];
+                subs.forEach(x => {
+                    if (!knownIds.has(x.itemId) && studentList.some(s => s.nis === x.nis)) {
+                        knownIds.add(x.itemId);
+                        extraTasks.push({ id: x.itemId, title: `Tugas (${x.itemId.slice(-4)})`, subject: 'Umum' });
+                    }
+                });
+                const allCols = [...taskList, ...extraTasks];
+                const header = ['No', 'NIS', 'Nama Siswa', 'Kelas / Rombel', ...allCols.map(t => `${t.title} (${t.subject})`), 'Rata-Rata'];
+                const aoa = [header];
+                studentList.forEach((s, idx) => {
+                    let total = 0, cnt = 0;
+                    const rowScores = allCols.map(t => {
+                        const sub = subs.find(x => x.itemId === t.id && x.nis === s.nis);
+                        if (sub && sub.grade !== null && sub.grade !== undefined && sub.grade !== '') {
+                            const n = Number(sub.grade);
+                            if (!isNaN(n)) { total += n; cnt++; return n; }
+                        }
+                        return '';
+                    });
+                    aoa.push([idx + 1, s.nis, s.name, s.className, ...rowScores, cnt ? Number((total / cnt).toFixed(1)) : '']);
+                });
+                return XLSX.utils.aoa_to_sheet(aoa);
+            };
+
+            XLSX.utils.book_append_sheet(wb, buildSheet(scopedStudents, tasks), 'Semua_Kelas');
+            classes.forEach(cls => {
+                const clsStudents = scopedStudents.filter(s => s.className === cls);
+                const clsTasks = tasks.filter(t => t.className === 'ALL' || t.className === cls);
+                const sheetName = (`Kelas_${cls}`).substring(0, 31);
+                XLSX.utils.book_append_sheet(wb, buildSheet(clsStudents, clsTasks), sheetName);
+            });
+
+            XLSX.writeFile(wb, `Rekap_Nilai_Tugas_Per_Kelas_${getLocalTodayDate()}.xlsx`);
+            showToast('Rekap Excel nilai tugas per rombel/kelas berhasil diunduh!', 'success');
         }
 
         // ==================== DATA SISWA, REKAP ABSENSI, E-LEARNING, CBT, e-RAPOR ====================
@@ -2364,18 +3153,24 @@
             const allowed = getAllowedSubjectsForSession(), items = portalData.elearningItems.filter(i => allowed.includes(i.subject));
             const taskItems = items.filter(i => i.type === 'Tugas'), allowedIds = new Set(items.map(i => i.id));
             const allSubs = portalData.submissions.filter(s => allowedIds.has(s.itemId));
-            const clsFilterEl = document.getElementById('el-sub-filter-class'), taskFilterEl = document.getElementById('el-sub-filter-task');
+            const listClsEl = document.getElementById('el-list-filter-class'), clsFilterEl = document.getElementById('el-sub-filter-class'), taskFilterEl = document.getElementById('el-sub-filter-task');
             const prevCls = clsFilterEl?.value || 'ALL', prevTask = taskFilterEl?.value || 'ALL';
             const classesList = [...new Set(appState.students.map(s => s.className))].sort();
+            if (listClsEl) {
+                const prevLC = listClsEl.value || 'ALL';
+                listClsEl.innerHTML = `<option value="ALL">Semua Rombel</option>` + classesList.map(c => `<option value="${escapeHTML(c)}">Kelas ${escapeHTML(c)}</option>`).join('');
+                listClsEl.value = classesList.includes(prevLC) || prevLC === 'ALL' ? prevLC : 'ALL';
+            }
             if (clsFilterEl) { clsFilterEl.innerHTML = `<option value="ALL">Semua Kelas (${allSubs.length})</option>` + classesList.map(c => `<option value="${escapeHTML(c)}">Kelas ${escapeHTML(c)} (${allSubs.filter(s => s.className === c).length})</option>`).join(''); clsFilterEl.value = classesList.includes(prevCls) || prevCls === 'ALL' ? prevCls : 'ALL'; }
             if (taskFilterEl) { taskFilterEl.innerHTML = `<option value="ALL">Semua Judul Tugas</option>` + taskItems.map(t => `<option value="${escapeHTML(t.id)}">${escapeHTML(t.subject)} — ${escapeHTML(t.title)}</option>`).join(''); taskFilterEl.value = taskItems.some(t => t.id === prevTask) || prevTask === 'ALL' ? prevTask : 'ALL'; }
             const filteredSubs = allSubs.filter(s => (clsFilterEl.value === 'ALL' || s.className === clsFilterEl.value) && (taskFilterEl.value === 'ALL' || s.itemId === taskFilterEl.value));
-            document.getElementById('el-total-badge').textContent = `${items.length} Konten`;
+            const filteredItems = items.filter(i => !listClsEl || listClsEl.value === 'ALL' || i.className === 'ALL' || i.className === listClsEl.value);
+            document.getElementById('el-total-badge').textContent = `${filteredItems.length} Konten`;
             document.getElementById('el-submissions-badge').textContent = `${filteredSubs.length} Jawaban`;
-            listEl.innerHTML = items.map(i => `<div class="p-3 rounded-xl border border-emerald-100 bg-emerald-50/40 flex justify-between items-start gap-2"><div><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-700 text-white">${escapeHTML(i.type)} • ${escapeHTML(i.subject)} • Kls ${escapeHTML(i.className)}</span><h4 class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHTML(i.title)}</h4></div><div class="flex gap-1.5 shrink-0"><button onclick="editElearningItem('${i.id}')" class="text-xs text-emerald-700 font-bold">Edit</button><button onclick="deleteElearningItem('${i.id}')" class="text-xs text-rose-600 font-bold">Hapus</button></div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada materi atau tugas.</p>';
+            listEl.innerHTML = filteredItems.map(i => `<div class="p-3 rounded-xl border border-emerald-100 bg-emerald-50/40 flex justify-between items-start gap-2"><div><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-700 text-white">${escapeHTML(i.type)} • ${escapeHTML(i.subject)} • Kls ${escapeHTML(i.className)}</span><h4 class="font-bold text-slate-900 text-xs sm:text-sm">${escapeHTML(i.title)}</h4></div><div class="flex gap-1.5 shrink-0"><button onclick="editElearningItem('${i.id}')" class="text-xs text-emerald-700 font-bold">Edit</button><button onclick="deleteElearningItem('${i.id}')" class="text-xs text-rose-600 font-bold">Hapus</button></div></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada materi atau tugas.</p>';
             if (filteredSubs.length === 0) { subEl.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">Belum ada jawaban tugas siswa.</p>'; return; }
             const grouped = {}; filteredSubs.forEach(s => { const k = s.className || 'Lainnya'; if (!grouped[k]) grouped[k] = []; grouped[k].push(s); });
-            subEl.innerHTML = Object.keys(grouped).sort().map(clsName => `<div class="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-3 space-y-2"><div class="flex justify-between px-1"><span class="text-xs font-extrabold text-emerald-950">KELAS ${escapeHTML(clsName)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700 text-white">${grouped[clsName].length} Siswa</span></div>${grouped[clsName].map((s, idx) => `<div class="p-3 rounded-xl border bg-white space-y-1.5"><div class="flex justify-between items-center gap-2"><p class="font-bold text-xs">${idx + 1}. ${escapeHTML(s.studentName)} <span class="font-mono text-slate-400">(${escapeHTML(s.nis)})</span></p><div class="flex items-center gap-1"><input type="number" id="gr-${s.id}" data-sub-id="${s.id}" min="0" max="100" value="${s.grade ?? ''}" placeholder="Nilai" class="bulk-sub-grade-input w-20 px-2 py-1 border-2 border-emerald-200 rounded-lg text-xs font-bold text-center"><button onclick="saveSubmissionGrade('${s.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">Simpan</button></div></div><p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-lg">${escapeHTML(s.answer)}</p>${s.fileAttachment ? `<a href="${s.fileAttachment.dataUrl}" download="${escapeHTML(s.fileAttachment.name)}" class="text-[11px] font-bold text-emerald-700 underline">📎 ${escapeHTML(s.fileAttachment.name)}</a>` : ''}</div>`).join('')}</div>`).join('');
+            subEl.innerHTML = Object.keys(grouped).sort().map(clsName => `<div class="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-3 space-y-2"><div class="flex justify-between px-1"><span class="text-xs font-extrabold text-emerald-950">KELAS ${escapeHTML(clsName)}</span><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-700 text-white">${grouped[clsName].length} Siswa</span></div>${grouped[clsName].map((s, idx) => `<div class="p-3 rounded-xl border bg-white space-y-1.5"><div class="flex justify-between items-center gap-2"><p class="font-bold text-xs">${idx + 1}. ${escapeHTML(s.studentName)} <span class="font-mono text-slate-400">(${escapeHTML(s.nis)})</span></p><div class="flex items-center gap-1"><input type="number" id="gr-${s.id}" data-sub-id="${s.id}" min="0" max="100" value="${s.grade ?? ''}" placeholder="Nilai" class="bulk-sub-grade-input w-20 px-2 py-1 border-2 border-emerald-200 rounded-lg text-xs font-bold text-center"><button onclick="saveSubmissionGrade('${s.id}')" class="px-2 py-1 rounded-lg bg-slate-100 text-[11px] font-bold">Simpan</button></div></div><p class="text-xs text-slate-700 bg-slate-50 p-2 rounded-lg">${escapeHTML(s.answer || s.answerText || '')}</p>${(s.fileAttachment || s.studentFile) ? `<a href="${(s.fileAttachment || s.studentFile).dataUrl}" download="${escapeHTML((s.fileAttachment || s.studentFile).name)}" class="text-[11px] font-bold text-emerald-700 underline">📎 ${escapeHTML((s.fileAttachment || s.studentFile).name)}</a>` : ''}</div>`).join('')}</div>`).join('');
         }
 
         function addCbtDraftQuestion(initial = null) { cbtDraftQuestions.push(initial || { text: '', options: ['', '', '', ''], answerIndex: 0 }); renderCbtDraftQuestions(); }
