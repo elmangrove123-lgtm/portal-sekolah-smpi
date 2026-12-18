@@ -698,7 +698,7 @@
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div>
                                     <h2 class="font-extrabold text-slate-900 text-base">e-Rapor Kurikulum Merdeka</h2>
-                                    <p id="erapor-subtitle-info" class="text-xs text-slate-500">Sinkron otomatis nilai Tugas & CBT, Leger Excel, dan Cetak Rapor A4</p>
+                                    <p id="erapor-subtitle-info" class="text-xs text-slate-500">Edit Tahun Ajaran, filter & input nilai per Rombel (gaya menu Tugas), Leger Excel, dan Cetak Rapor A4</p>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     <button type="button" onclick="syncGradesFromElearningAndCbt()" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold">Tarik Nilai Tugas & CBT</button>
@@ -706,35 +706,95 @@
                                     <button type="button" onclick="openAndPrintOfficialRapor(document.getElementById('erapor-student-select').value)" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Cetak Rapor A4</button>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label id="erapor-student-label" class="block text-xs font-bold text-slate-700 mb-1">Pilih Siswa</label>
-                                    <select id="erapor-student-select" onchange="renderStaffEraporTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold"></select>
+
+                            <!-- Pengaturan Tahun Ajaran & Semester (Bisa diubah Admin / Walas) -->
+                            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                                <div class="md:col-span-5">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Tahun Ajaran (Otomatis Tersimpan & Cetak Rapor)</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" id="erapor-academic-year" placeholder="2026/2027" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold outline-none focus:border-emerald-600">
+                                        <button type="button" onclick="saveEraporAcademicYear()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold whitespace-nowrap">Simpan</button>
+                                    </div>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-700 mb-1">Tahun Pelajaran & Semester</label>
-                                    <select id="erapor-semester-select" onchange="renderStaffEraporTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-                                        <option value="Ganjil 2026/2027">Ganjil 2026/2027</option>
-                                        <option value="Genap 2026/2027">Genap 2026/2027</option>
+                                <div class="md:col-span-3">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Semester</label>
+                                    <select id="erapor-semester-select" onchange="onEraporFilterChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold outline-none focus:border-emerald-600">
+                                        <option value="Ganjil">Ganjil</option>
+                                        <option value="Genap">Genap</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-4">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Filter Rombel / Kelas</label>
+                                    <select id="erapor-filter-class" onchange="onEraporClassFilterChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold outline-none focus:border-emerald-600">
+                                        <option value="ALL">Semua Rombel</option>
                                     </select>
                                 </div>
                             </div>
-                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                                <table class="w-full text-left border-collapse">
-                                    <thead>
-                                        <tr class="bg-emerald-50 border-b border-slate-200 text-xs font-bold">
-                                            <th class="py-2.5 px-3 text-center w-10">No</th>
-                                            <th class="py-2.5 px-3">Mata Pelajaran</th>
-                                            <th class="py-2.5 px-3 text-center w-24">Nilai Akhir</th>
-                                            <th class="py-2.5 px-3 text-center w-36">Predikat</th>
-                                            <th class="py-2.5 px-3">Deskripsi Capaian Kompetensi</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="staff-erapor-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-                                </table>
+
+                            <!-- Switch Mode Tampilan (Per Siswa vs Massal Per Rombel ala Menu Tugas) -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div class="bg-slate-100 p-1 rounded-xl flex gap-1">
+                                    <button type="button" id="btn-erapor-mode-student" onclick="switchEraporMode('student')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm">Input per Siswa</button>
+                                    <button type="button" id="btn-erapor-mode-rombel" onclick="switchEraporMode('rombel')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600">Input Massal per Rombel</button>
+                                </div>
+                                <span id="erapor-active-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">Tahun Ajaran 2026/2027</span>
                             </div>
-                            <div class="flex justify-end">
-                                <button type="button" onclick="saveStaffEraporGrades()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">Simpan Nilai Rapor Siswa Ini</button>
+
+                            <!-- MODE 1: INPUT PER SISWA -->
+                            <div id="erapor-panel-student" class="space-y-3">
+                                <div>
+                                    <label id="erapor-student-label" class="block text-xs font-bold text-slate-700 mb-1">Pilih Siswa</label>
+                                    <select id="erapor-student-select" onchange="renderStaffEraporTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold outline-none focus:border-emerald-600"></select>
+                                </div>
+                                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-emerald-50 border-b border-slate-200 text-xs font-bold">
+                                                <th class="py-2.5 px-3 text-center w-10">No</th>
+                                                <th class="py-2.5 px-3">Mata Pelajaran</th>
+                                                <th class="py-2.5 px-3 text-center w-24">Nilai Akhir</th>
+                                                <th class="py-2.5 px-3 text-center w-36">Predikat</th>
+                                                <th class="py-2.5 px-3">Deskripsi Capaian Kompetensi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="staff-erapor-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                                    </table>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" onclick="saveStaffEraporGrades()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">Simpan Nilai Rapor Siswa Ini</button>
+                                </div>
+                            </div>
+
+                            <!-- MODE 2: INPUT MASSAL PER ROMBEL (Gaya disamakan dengan Penilaian Tugas Masuk) -->
+                            <div id="erapor-panel-rombel" class="hidden space-y-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] font-bold text-slate-600 mb-1">Mata Pelajaran:</label>
+                                        <select id="erapor-bulk-subject" onchange="renderStaffEraporBulkTable()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 outline-none focus:border-emerald-600"></select>
+                                    </div>
+                                    <div class="flex items-end">
+                                        <span id="erapor-bulk-count-badge" class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold w-full text-center">0 Siswa</span>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-emerald-50 border-b border-slate-200 text-xs font-bold">
+                                                <th class="py-2.5 px-3 text-center w-10">No</th>
+                                                <th class="py-2.5 px-3 w-28">NIS</th>
+                                                <th class="py-2.5 px-3">Nama Siswa</th>
+                                                <th class="py-2.5 px-3 text-center w-20">Kelas</th>
+                                                <th class="py-2.5 px-3 text-center w-24">Nilai</th>
+                                                <th class="py-2.5 px-3 text-center w-36">Predikat</th>
+                                                <th class="py-2.5 px-3">Deskripsi Capaian Kompetensi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="staff-erapor-bulk-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+                                    </table>
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="button" onclick="saveStaffEraporBulkGrades()" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">Simpan Nilai Rombel Ini</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -3295,13 +3355,205 @@
         }
         function exportCbtResultsToExcel() { if (typeof XLSX === 'undefined') return; const allowed = getAllowedSubjectsForSession(), ids = new Set(portalData.cbtExams.filter(e => allowed.includes(e.subject)).map(e => e.id)); const aoa = [['No', 'NIS', 'Nama', 'Kelas', 'Ujian', 'Benar', 'Total', 'Nilai']]; portalData.cbtResults.filter(r => ids.has(r.examId)).forEach((r, i) => { const ex = portalData.cbtExams.find(x => x.id === r.examId); aoa.push([i + 1, r.nis, r.studentName, r.className, ex?.title || '-', r.correctCount ?? '', r.totalQuestions ?? '', r.score]); }); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Rekap_CBT'); XLSX.writeFile(wb, `Rekap_Nilai_CBT_${getLocalTodayDate()}.xlsx`); }
 
+        let currentEraporMode = 'student';
+        function getEraporAcademicYear() {
+            const yr = (appState.settings?.academicYear || '2026/2027').trim();
+            return yr || '2026/2027';
+        }
+        function getActiveEraporSemesterKey() {
+            const semRaw = document.getElementById('erapor-semester-select')?.value || 'Ganjil';
+            const sem = semRaw.includes('Genap') ? 'Genap' : 'Ganjil';
+            const yr = (document.getElementById('erapor-academic-year')?.value || getEraporAcademicYear()).trim() || '2026/2027';
+            return `${sem} ${yr}`;
+        }
+        function saveEraporAcademicYear() {
+            const input = document.getElementById('erapor-academic-year');
+            const yr = (input?.value || '').trim();
+            if (!yr) { showToast('Tahun Ajaran tidak boleh kosong!', 'warning'); return; }
+            appState.settings.academicYear = yr;
+            if (typeof saveState === 'function') saveState(false, ['settings']);
+            updateEraporBadge();
+            renderStaffEraporTable();
+            renderStaffEraporBulkTable();
+            showToast(`Tahun Ajaran disimpan: ${yr}`, 'success');
+        }
+        function updateEraporBadge() {
+            const badge = document.getElementById('erapor-active-badge');
+            if (badge) badge.textContent = `Semester ${getActiveEraporSemesterKey()}`;
+        }
+        function switchEraporMode(mode) {
+            currentEraporMode = mode === 'rombel' ? 'rombel' : 'student';
+            const pStu = document.getElementById('erapor-panel-student');
+            const pRmb = document.getElementById('erapor-panel-rombel');
+            const bStu = document.getElementById('btn-erapor-mode-student');
+            const bRmb = document.getElementById('btn-erapor-mode-rombel');
+            if (pStu) pStu.classList.toggle('hidden', currentEraporMode !== 'student');
+            if (pRmb) pRmb.classList.toggle('hidden', currentEraporMode !== 'rombel');
+            if (bStu) bStu.className = currentEraporMode === 'student' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+            if (bRmb) bRmb.className = currentEraporMode === 'rombel' ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm' : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+            if (currentEraporMode === 'rombel') renderStaffEraporBulkTable();
+            else renderStaffEraporTable();
+        }
+        function getFilteredEraporStudents() {
+            const sc = getScopedStudentsForStaff();
+            const cls = document.getElementById('erapor-filter-class')?.value || 'ALL';
+            return cls === 'ALL' ? sc : sc.filter(s => s.className === cls);
+        }
+        function onEraporFilterChange() {
+            updateEraporBadge();
+            renderStaffEraporTable();
+            renderStaffEraporBulkTable();
+        }
+        function onEraporClassFilterChange() {
+            const sel = document.getElementById('erapor-student-select');
+            const list = getFilteredEraporStudents();
+            if (sel) {
+                const prev = sel.value;
+                sel.innerHTML = list.length > 0
+                    ? list.map(s => `<option value="${escapeHTML(s.nis)}">${escapeHTML(s.nis)} — ${escapeHTML(s.name)} (${escapeHTML(s.className)})</option>`).join('')
+                    : '<option value="">Tidak ada siswa di rombel ini</option>';
+                if (prev && list.some(s => s.nis === prev)) sel.value = prev;
+            }
+            renderStaffEraporTable();
+            renderStaffEraporBulkTable();
+        }
         function getPredikatMerdeka(s) { const n = parseFloat(s); if (isNaN(n)) return '-'; if (n >= 90) return 'A (Sangat Baik)'; if (n >= 80) return 'B (Baik)'; if (n >= 70) return 'C (Cukup)'; return 'D (Perlu Bimbingan)'; }
-        function renderStaffEraporTab() { const sel = document.getElementById('erapor-student-select'); if (!sel) return; const sc = getScopedStudentsForStaff(), prev = sel.value; sel.innerHTML = sc.map(s => `<option value="${escapeHTML(s.nis)}">${escapeHTML(s.nis)} — ${escapeHTML(s.name)} (${escapeHTML(s.className)})</option>`).join(''); if (prev && sc.some(s => s.nis === prev)) sel.value = prev; renderStaffEraporTable(); }
-        function renderStaffEraporTable() { const tbody = document.getElementById('staff-erapor-tbody'), nis = document.getElementById('erapor-student-select')?.value, sem = document.getElementById('erapor-semester-select')?.value; if (!tbody || !nis) return; const subs = isCurrentUserWalas() ? SMP_SUBJECTS : getAllowedSubjectsForSession(); const g = portalData.eraporGrades[`${nis}__${sem}`] || {}; tbody.innerHTML = subs.map((sb, i) => { const e = g[sb] || { score: '', desc: '' }; return `<tr><td class="py-2 px-3 text-center">${i + 1}</td><td class="py-2 px-3 font-semibold">${escapeHTML(sb)}</td><td class="py-2 px-3 text-center"><input type="number" min="0" max="100" data-subj="${escapeHTML(sb)}" value="${e.score}" class="er-score w-16 px-2 py-1 border rounded-lg text-center font-bold"></td><td class="py-2 px-3 text-center font-bold text-emerald-700">${getPredikatMerdeka(e.score)}</td><td class="py-2 px-3"><input type="text" data-subj="${escapeHTML(sb)}" value="${escapeHTML(e.desc)}" class="er-desc w-full px-2.5 py-1 border rounded-lg text-xs"></td></tr>`; }).join(''); }
-        function saveStaffEraporGrades() { const nis = document.getElementById('erapor-student-select')?.value, sem = document.getElementById('erapor-semester-select')?.value, key = `${nis}__${sem}`; const upd = { ...(portalData.eraporGrades[key] || {}) }; document.querySelectorAll('.er-score').forEach(inp => { const sb = inp.getAttribute('data-subj'); upd[sb] = { score: inp.value, desc: document.querySelector(`.er-desc[data-subj="${CSS.escape(sb)}"]`)?.value || '' }; }); portalData.eraporGrades[key] = upd; savePortalData(false, ['grades']); renderStaffEraporTable(); showToast('Nilai e-Rapor disimpan!', 'success'); }
-        function syncGradesFromElearningAndCbt() { const sem = document.getElementById('erapor-semester-select')?.value || 'Ganjil 2026/2027', subs = isCurrentUserWalas() ? SMP_SUBJECTS : getAllowedSubjectsForSession(); getScopedStudentsForStaff().forEach(s => { const key = `${s.nis}__${sem}`; if (!portalData.eraporGrades[key]) portalData.eraporGrades[key] = {}; subs.forEach(sb => { const sc = []; portalData.submissions.filter(sub => sub.nis === s.nis && sub.grade !== null).forEach(sub => { const it = portalData.elearningItems.find(x => x.id === sub.itemId); if (it?.subject === sb) sc.push(Number(sub.grade)); }); portalData.cbtResults.filter(r => r.nis === s.nis).forEach(r => { const ex = portalData.cbtExams.find(x => x.id === r.examId); if (ex?.subject === sb) sc.push(Number(r.score)); }); if (sc.length > 0) { const avg = Math.round(sc.reduce((a, b) => a + b, 0) / sc.length); portalData.eraporGrades[key][sb] = { score: avg, desc: portalData.eraporGrades[key][sb]?.desc || `Menguasai kompetensi ${sb} dengan rata-rata ${avg}.` }; } }); }); savePortalData(false, ['grades']); renderStaffEraporTable(); showToast('Nilai disinkronkan!', 'success'); }
-        function exportEraporLegerExcel() { if (typeof XLSX === 'undefined') return; const sem = document.getElementById('erapor-semester-select')?.value || 'Ganjil 2026/2027'; const aoa = [['No', 'NIS', 'Nama', 'Kelas', ...SMP_SUBJECTS]]; getScopedStudentsForStaff().forEach((s, i) => { const g = portalData.eraporGrades[`${s.nis}__${sem}`] || {}; aoa.push([i + 1, s.nis, s.name, s.className, ...SMP_SUBJECTS.map(sb => g[sb]?.score || '')]); }); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Leger_eRapor'); XLSX.writeFile(wb, `Leger_eRapor_${sem.replace(/\//g, '-')}.xlsx`); }
-        function openAndPrintOfficialRapor(nis, customSem = null) { const s = appState.students.find(x => x.nis === nis); if (!s) return; const sem = customSem || document.getElementById('erapor-semester-select')?.value || 'Ganjil 2026/2027', g = portalData.eraporGrades[`${s.nis}__${sem}`] || {}, sheet = document.getElementById('rapor-print-sheet'); const walas = (portalData.teacherAccounts || []).find(t => t.walasClass === s.className)?.name || appState.settings.homeroomName; sheet.innerHTML = `<div style="font-family:Arial,sans-serif;padding:15px;"><div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:14px;"><div style="width:62px;height:62px;">${SMPI_LOGO_HTML}</div><div style="text-align:center;flex:1;"><h2 style="margin:0;font-size:17px;">LAPORAN HASIL BELAJAR (e-RAPOR MERDEKA)</h2><h3 style="margin:4px 0 0 0;font-size:15px;">${escapeHTML(appState.settings.schoolName)}</h3></div></div><p style="font-size:12px;"><strong>Nama:</strong> ${escapeHTML(s.name)} | <strong>NIS:</strong> ${escapeHTML(s.nis)} | <strong>Kelas:</strong> ${escapeHTML(s.className)} | <strong>Semester:</strong> ${escapeHTML(sem)}</p><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;"><thead><tr style="background:#ecfdf5;"><th style="border:1px solid #333;padding:6px;">No</th><th style="border:1px solid #333;padding:6px;">Mapel</th><th style="border:1px solid #333;padding:6px;">Nilai</th><th style="border:1px solid #333;padding:6px;">Capaian</th></tr></thead><tbody>${SMP_SUBJECTS.map((sb, i) => `<tr><td style="border:1px solid #333;padding:5px;text-align:center;">${i + 1}</td><td style="border:1px solid #333;padding:5px;">${escapeHTML(sb)}</td><td style="border:1px solid #333;padding:5px;text-align:center;font-weight:bold;">${escapeHTML(g[sb]?.score || '-')}</td><td style="border:1px solid #333;padding:5px;font-size:11px;">${escapeHTML(g[sb]?.desc || '-')}</td></tr>`).join('')}</tbody></table><div style="display:flex;justify-content:space-between;margin-top:36px;font-size:12px;text-align:center;"><div>Kepala Sekolah,<br><br><br><strong>${escapeHTML(appState.settings.headmasterName)}</strong></div><div>Wali Kelas ${escapeHTML(s.className)},<br><br><br><strong>${escapeHTML(walas)}</strong></div></div></div>`; document.body.className = 'print-rapor-mode'; setTimeout(() => { window.print(); setTimeout(() => { document.body.className = 'bg-emerald-50/40 text-slate-800 antialiased min-h-screen flex flex-col'; sheet.innerHTML = ''; }, 500); }, 150); }
+        function renderStaffEraporTab() {
+            const yrEl = document.getElementById('erapor-academic-year');
+            if (yrEl) yrEl.value = getEraporAcademicYear();
+            const clsEl = document.getElementById('erapor-filter-class');
+            const sc = getScopedStudentsForStaff();
+            if (clsEl) {
+                const prevCls = clsEl.value || 'ALL';
+                const classes = [...new Set(sc.map(s => s.className).filter(Boolean))].sort();
+                clsEl.innerHTML = `<option value="ALL">Semua Rombel (${sc.length} siswa)</option>` + classes.map(c => `<option value="${escapeHTML(c)}">Kelas ${escapeHTML(c)} (${sc.filter(s => s.className === c).length})</option>`).join('');
+                if (prevCls === 'ALL' || classes.includes(prevCls)) clsEl.value = prevCls;
+            }
+            const subEl = document.getElementById('erapor-bulk-subject');
+            const subs = isCurrentUserWalas() ? SMP_SUBJECTS : getAllowedSubjectsForSession();
+            if (subEl) {
+                const prevSub = subEl.value;
+                subEl.innerHTML = subs.map(sb => `<option value="${escapeHTML(sb)}">${escapeHTML(sb)}</option>`).join('');
+                if (prevSub && subs.includes(prevSub)) subEl.value = prevSub;
+            }
+            updateEraporBadge();
+            onEraporClassFilterChange();
+        }
+        function renderStaffEraporTable() {
+            const tbody = document.getElementById('staff-erapor-tbody');
+            const nis = document.getElementById('erapor-student-select')?.value;
+            const sem = getActiveEraporSemesterKey();
+            if (!tbody) return;
+            if (!nis) { tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">Pilih siswa terlebih dahulu.</td></tr>'; return; }
+            const subs = isCurrentUserWalas() ? SMP_SUBJECTS : getAllowedSubjectsForSession();
+            const g = portalData.eraporGrades[`${nis}__${sem}`] || {};
+            tbody.innerHTML = subs.map((sb, i) => {
+                const e = g[sb] || { score: '', desc: '' };
+                return `<tr><td class="py-2 px-3 text-center">${i + 1}</td><td class="py-2 px-3 font-semibold">${escapeHTML(sb)}</td><td class="py-2 px-3 text-center"><input type="number" min="0" max="100" data-subj="${escapeHTML(sb)}" value="${e.score}" oninput="this.closest('tr').querySelector('.er-pred').textContent=getPredikatMerdeka(this.value)" class="er-score w-16 px-2 py-1 border rounded-lg text-center font-bold"></td><td class="er-pred py-2 px-3 text-center font-bold text-emerald-700">${getPredikatMerdeka(e.score)}</td><td class="py-2 px-3"><input type="text" data-subj="${escapeHTML(sb)}" value="${escapeHTML(e.desc)}" class="er-desc w-full px-2.5 py-1 border rounded-lg text-xs"></td></tr>`;
+            }).join('');
+        }
+        function renderStaffEraporBulkTable() {
+            const tbody = document.getElementById('staff-erapor-bulk-tbody');
+            const badge = document.getElementById('erapor-bulk-count-badge');
+            const sb = document.getElementById('erapor-bulk-subject')?.value;
+            const sem = getActiveEraporSemesterKey();
+            if (!tbody) return;
+            const list = getFilteredEraporStudents();
+            if (badge) badge.textContent = `${list.length} Siswa`;
+            if (!sb || list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">Tidak ada data siswa untuk filter ini.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map((s, i) => {
+                const g = portalData.eraporGrades[`${s.nis}__${sem}`]?.[sb] || { score: '', desc: '' };
+                return `<tr class="hover:bg-slate-50"><td class="py-2 px-3 text-center">${i + 1}</td><td class="py-2 px-3 font-mono text-[11px] font-bold">${escapeHTML(s.nis)}</td><td class="py-2 px-3 font-semibold">${escapeHTML(s.name)}</td><td class="py-2 px-3 text-center font-bold text-slate-600">${escapeHTML(s.className)}</td><td class="py-2 px-3 text-center"><input type="number" min="0" max="100" data-nis="${escapeHTML(s.nis)}" value="${g.score}" oninput="this.closest('tr').querySelector('.er-bulk-pred').textContent=getPredikatMerdeka(this.value)" class="er-bulk-score w-16 px-2 py-1 border rounded-lg text-center font-bold"></td><td class="er-bulk-pred py-2 px-3 text-center font-bold text-emerald-700">${getPredikatMerdeka(g.score)}</td><td class="py-2 px-3"><input type="text" data-nis="${escapeHTML(s.nis)}" value="${escapeHTML(g.desc)}" placeholder="Deskripsi capaian..." class="er-bulk-desc w-full px-2.5 py-1 border rounded-lg text-xs"></td></tr>`;
+            }).join('');
+        }
+        function saveStaffEraporGrades() {
+            const nis = document.getElementById('erapor-student-select')?.value;
+            if (!nis) return;
+            const sem = getActiveEraporSemesterKey(), key = `${nis}__${sem}`;
+            const upd = { ...(portalData.eraporGrades[key] || {}) };
+            document.querySelectorAll('.er-score').forEach(inp => {
+                const sb = inp.getAttribute('data-subj');
+                upd[sb] = { score: inp.value, desc: document.querySelector(`.er-desc[data-subj="${CSS.escape(sb)}"]`)?.value || '' };
+            });
+            portalData.eraporGrades[key] = upd;
+            savePortalData(false, ['grades']);
+            renderStaffEraporTable();
+            showToast('Nilai e-Rapor siswa disimpan!', 'success');
+        }
+        function saveStaffEraporBulkGrades() {
+            const sb = document.getElementById('erapor-bulk-subject')?.value;
+            if (!sb) return;
+            const sem = getActiveEraporSemesterKey();
+            let count = 0;
+            document.querySelectorAll('.er-bulk-score').forEach(inp => {
+                const nis = inp.getAttribute('data-nis');
+                const desc = document.querySelector(`.er-bulk-desc[data-nis="${CSS.escape(nis)}"]`)?.value || '';
+                const key = `${nis}__${sem}`;
+                if (!portalData.eraporGrades[key]) portalData.eraporGrades[key] = {};
+                portalData.eraporGrades[key][sb] = { score: inp.value, desc };
+                count++;
+            });
+            savePortalData(false, ['grades']);
+            renderStaffEraporBulkTable();
+            showToast(`Nilai ${sb} untuk ${count} siswa disimpan!`, 'success');
+        }
+        function syncGradesFromElearningAndCbt() {
+            const sem = getActiveEraporSemesterKey();
+            const subs = isCurrentUserWalas() ? SMP_SUBJECTS : getAllowedSubjectsForSession();
+            getFilteredEraporStudents().forEach(s => {
+                const key = `${s.nis}__${sem}`;
+                if (!portalData.eraporGrades[key]) portalData.eraporGrades[key] = {};
+                subs.forEach(sb => {
+                    const sc = [];
+                    portalData.submissions.filter(sub => sub.nis === s.nis && sub.grade !== null).forEach(sub => {
+                        const it = portalData.elearningItems.find(x => x.id === sub.itemId);
+                        if (it?.subject === sb) sc.push(Number(sub.grade));
+                    });
+                    portalData.cbtResults.filter(r => r.nis === s.nis).forEach(r => {
+                        const ex = portalData.cbtExams.find(x => x.id === r.examId);
+                        if (ex?.subject === sb) sc.push(Number(r.score));
+                    });
+                    if (sc.length > 0) {
+                        const avg = Math.round(sc.reduce((a, b) => a + b, 0) / sc.length);
+                        portalData.eraporGrades[key][sb] = { score: avg, desc: portalData.eraporGrades[key][sb]?.desc || `Menguasai kompetensi ${sb} dengan rata-rata ${avg}.` };
+                    }
+                });
+            });
+            savePortalData(false, ['grades']);
+            renderStaffEraporTable();
+            renderStaffEraporBulkTable();
+            showToast('Nilai disinkronkan!', 'success');
+        }
+        function exportEraporLegerExcel() {
+            if (typeof XLSX === 'undefined') return;
+            const sem = getActiveEraporSemesterKey();
+            const cls = document.getElementById('erapor-filter-class')?.value || 'ALL';
+            const aoa = [['No', 'NIS', 'Nama', 'Kelas', ...SMP_SUBJECTS]];
+            getFilteredEraporStudents().forEach((s, i) => {
+                const g = portalData.eraporGrades[`${s.nis}__${sem}`] || {};
+                aoa.push([i + 1, s.nis, s.name, s.className, ...SMP_SUBJECTS.map(sb => g[sb]?.score || '')]);
+            });
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), 'Leger_eRapor');
+            XLSX.writeFile(wb, `Leger_eRapor_${cls}_${sem.replace(/[\/ ]/g, '-')}.xlsx`);
+        }
+        function openAndPrintOfficialRapor(nis, customSem = null) {
+            const s = appState.students.find(x => x.nis === nis);
+            if (!s) { showToast('Pilih siswa terlebih dahulu untuk cetak rapor.', 'warning'); return; }
+            const sem = customSem || getActiveEraporSemesterKey();
+            const g = portalData.eraporGrades[`${s.nis}__${sem}`] || {};
+            const sheet = document.getElementById('rapor-print-sheet');
+            const walas = (portalData.teacherAccounts || []).find(t => t.walasClass === s.className)?.name || appState.settings.homeroomName;
+            const parts = sem.split(' ');
+            const semLabel = parts[0] || 'Ganjil';
+            const yrLabel = parts.slice(1).join(' ') || getEraporAcademicYear();
+            sheet.innerHTML = `<div style="font-family:Arial,sans-serif;padding:15px;"><div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:14px;"><div style="width:62px;height:62px;">${SMPI_LOGO_HTML}</div><div style="text-align:center;flex:1;"><h2 style="margin:0;font-size:17px;">LAPORAN HASIL BELAJAR (e-RAPOR MERDEKA)</h2><h3 style="margin:4px 0 0 0;font-size:15px;">${escapeHTML(appState.settings.schoolName)}</h3></div></div><p style="font-size:12px;"><strong>Nama:</strong> ${escapeHTML(s.name)} | <strong>NIS:</strong> ${escapeHTML(s.nis)} | <strong>Kelas:</strong> ${escapeHTML(s.className)} | <strong>Semester:</strong> ${escapeHTML(semLabel)} | <strong>Tahun Ajaran:</strong> ${escapeHTML(yrLabel)}</p><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;"><thead><tr style="background:#ecfdf5;"><th style="border:1px solid #333;padding:6px;">No</th><th style="border:1px solid #333;padding:6px;">Mapel</th><th style="border:1px solid #333;padding:6px;">Nilai</th><th style="border:1px solid #333;padding:6px;">Capaian</th></tr></thead><tbody>${SMP_SUBJECTS.map((sb, i) => `<tr><td style="border:1px solid #333;padding:5px;text-align:center;">${i + 1}</td><td style="border:1px solid #333;padding:5px;">${escapeHTML(sb)}</td><td style="border:1px solid #333;padding:5px;text-align:center;font-weight:bold;">${escapeHTML(g[sb]?.score || '-')}</td><td style="border:1px solid #333;padding:5px;font-size:11px;">${escapeHTML(g[sb]?.desc || '-')}</td></tr>`).join('')}</tbody></table><div style="display:flex;justify-content:space-between;margin-top:36px;font-size:12px;text-align:center;"><div>Kepala Sekolah,<br><br><br><strong>${escapeHTML(appState.settings.headmasterName)}</strong></div><div>Wali Kelas ${escapeHTML(s.className)},<br><br><br><strong>${escapeHTML(walas)}</strong></div></div></div>`;
+            document.body.className = 'print-rapor-mode';
+            setTimeout(() => { window.print(); setTimeout(() => { document.body.className = 'bg-emerald-50/40 text-slate-800 antialiased min-h-screen flex flex-col'; sheet.innerHTML = ''; }, 500); }, 150);
+        }
 
         function handleCreateAnnouncement(event) { event.preventDefault(); const title = document.getElementById('ann-title').value.trim(), tag = document.getElementById('ann-tag').value, body = document.getElementById('ann-body').value.trim(); if (!title || !body) return; portalData.announcements.unshift({ id: 'ann-' + Date.now(), title, tag, body, date: getLocalTodayDate(), author: currentUserSession?.name || 'Admin' }); savePortalData(false, ['announcements']); document.getElementById('ann-title').value = ''; document.getElementById('ann-body').value = ''; renderStaffAnnouncementsTab(); showToast('Pengumuman diterbitkan!', 'success'); }
         function clearAllSubmissionGrades() {
@@ -3369,6 +3621,8 @@
                 substituteTeacher,
                 reason,
                 note,
+                status: 'Menunggu',
+                reviewedBy: '',
                 createdBy: currentUserSession?.name || 'Admin',
                 createdAt: new Date().toISOString()
             });
@@ -3377,7 +3631,17 @@
             document.getElementById('piket-note').value = '';
             savePortalData(false, ['piket']);
             renderPiketTab();
-            showToast('Jadwal piket / guru pengganti berhasil disimpan!', 'success');
+            showToast('Pengajuan piket / guru pengganti berhasil disimpan (Menunggu Persetujuan)!', 'success');
+        }
+
+        function handleReviewPiket(id, decision) {
+            const p = (portalData.teacherSubstitutes || []).find(item => item.id === id);
+            if (!p) return;
+            p.status = decision;
+            p.reviewedBy = currentUserSession?.name || 'Admin';
+            savePortalData(false, ['piket']);
+            renderPiketTab();
+            showToast(`Jadwal piket ${p.substituteTeacher} (${p.subject}) ${decision.toLowerCase()}!`, decision === 'Disetujui' ? 'success' : 'info');
         }
 
         function deletePiketEntry(id) {
@@ -3401,11 +3665,19 @@
             const list = Array.isArray(portalData.teacherSubstitutes) ? portalData.teacherSubstitutes : [];
             const today = getLocalTodayDate();
             const todayCount = list.filter(p => p.date === today).length;
+            const pendingCount = list.filter(p => (p.status || 'Menunggu') === 'Menunggu').length;
+            const isAdmin = currentUserSession?.staffRole === 'admin';
 
             const badge = document.getElementById('badge-piket-today');
-            if (badge) { badge.textContent = todayCount; badge.classList.toggle('hidden', todayCount === 0); }
+            if (badge) {
+                badge.textContent = pendingCount > 0 ? pendingCount : todayCount;
+                badge.classList.toggle('hidden', pendingCount === 0 && todayCount === 0);
+                badge.className = pendingCount > 0
+                    ? 'px-2 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-extrabold'
+                    : 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold';
+            }
             const summary = document.getElementById('piket-today-summary');
-            if (summary) summary.textContent = `Hari ini: ${todayCount} pergantian`;
+            if (summary) summary.textContent = `Hari ini: ${todayCount} pergantian • ${pendingCount} Menunggu`;
 
             const filterDate = document.getElementById('piket-filter-date')?.value || '';
             const filterClass = document.getElementById('piket-filter-class')?.value || 'ALL';
@@ -3431,12 +3703,16 @@
                             <th class="p-2.5 font-extrabold">Guru Tidak Masuk</th>
                             <th class="p-2.5 font-extrabold">Guru Pengganti</th>
                             <th class="p-2.5 font-extrabold">Alasan &amp; Catatan</th>
+                            <th class="p-2.5 font-extrabold text-center">Status</th>
                             <th class="p-2.5 font-extrabold text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        ${filtered.map(p => `
-                            <tr class="hover:bg-slate-50">
+                        ${filtered.map(p => {
+                            const st = p.status || 'Menunggu';
+                            const isPending = st === 'Menunggu';
+                            return `
+                            <tr class="${isPending ? 'bg-amber-50/40' : 'hover:bg-slate-50'}">
                                 <td class="p-2.5 whitespace-nowrap">
                                     <div class="font-bold text-slate-900">${escapeHTML(p.date)}</div>
                                     <div class="text-[11px] text-slate-500">${escapeHTML(p.session || '-')}</div>
@@ -3451,11 +3727,18 @@
                                     <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHTML(p.reason)}</span>
                                     <div class="text-[11px] text-slate-600 mt-0.5">${escapeHTML(p.note || '-')}</div>
                                 </td>
-                                <td class="p-2.5 text-center">
-                                    <button type="button" onclick="deletePiketEntry('${escapeHTML(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                                <td class="p-2.5 text-center whitespace-nowrap">
+                                    ${getLeaveStatusBadgeHTML(st)}
+                                    ${p.reviewedBy ? `<div class="text-[10px] text-slate-400 mt-0.5">Oleh: ${escapeHTML(p.reviewedBy)}</div>` : ''}
                                 </td>
-                            </tr>
-                        `).join('')}
+                                <td class="p-2.5 text-center whitespace-nowrap">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        ${isAdmin && isPending ? `<button type="button" onclick="handleReviewPiket('${escapeHTML(p.id)}', 'Disetujui')" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px]">✓ Setujui</button><button type="button" onclick="handleReviewPiket('${escapeHTML(p.id)}', 'Ditolak')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[11px]">✕ Tolak</button>` : ''}
+                                        <button type="button" onclick="deletePiketEntry('${escapeHTML(p.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                                    </div>
+                                </td>
+                            </tr>`;
+                        }).join('')}
                     </tbody>
                 </table>
             `;
@@ -3474,6 +3757,8 @@
                 'Guru Pengganti': p.substituteTeacher,
                 'Alasan': p.reason,
                 'Catatan / Tugas': p.note || '-',
+                'Status': p.status || 'Menunggu',
+                'Disetujui Oleh': p.reviewedBy || '-',
                 'Dicatat Oleh': p.createdBy || '-'
             }));
             const ws = XLSX.utils.json_to_sheet(rows);
