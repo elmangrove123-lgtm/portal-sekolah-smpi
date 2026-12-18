@@ -228,6 +228,12 @@
                         <span id="badge-pending-teacher-leaves" class="hidden px-2 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-extrabold">0</span>
                     </button>
 
+                    <button type="button" id="tab-btn-piket" onclick="switchStaffTab('piket')"
+                        class="staff-tab-btn flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 text-left w-full">
+                        <span class="flex items-center gap-2"><i data-lucide="repeat" class="w-4 h-4"></i> Piket / Guru Pengganti</span>
+                        <span id="badge-piket-today" class="hidden px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">0</span>
+                    </button>
+
                     <button type="button" id="tab-btn-recap" onclick="switchStaffTab('recap')"
                         class="staff-tab-btn flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 text-left w-full">
                         <span class="flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4"></i> <span id="nav-label-recap">Absensi & Izin Siswa</span></span>
@@ -560,6 +566,9 @@
                                             <button type="button" onclick="exportTaskGradesToExcel()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">
                                                 Unduh Excel Tugas
                                             </button>
+                                            <button type="button" onclick="clearAllSubmissionGrades()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">
+                                                Hapus Semua Nilai
+                                            </button>
                                         </div>
                                     </div>
 
@@ -844,6 +853,90 @@
                                 </div>
                                 <div id="teacher-accounts-list" class="space-y-3"></div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB PIKET: GURU PENGGANTI MAPEL -->
+                    <div id="staff-tab-piket" class="staff-tab-content hidden space-y-5">
+                        <div class="bg-white rounded-2xl border border-emerald-100 p-5 shadow-sm space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h2 class="font-extrabold text-slate-900 text-base">Piket &amp; Guru Pengganti Mata Pelajaran</h2>
+                                    <p class="text-xs text-slate-500">Catat penggantian jam mengajar jika guru mapel berhalangan hadir (misal: Guru IPA digantikan Guru MTK).</p>
+                                </div>
+                                <span id="piket-today-summary" class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">Hari ini: 0 pergantian</span>
+                            </div>
+
+                            <form id="piket-form" onsubmit="handleSavePiket(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-emerald-50/60 border border-emerald-100 rounded-2xl p-4">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal</label>
+                                    <input type="date" id="piket-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Kelas</label>
+                                    <select id="piket-class" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600">
+                                        <option value="VII">Kelas VII</option>
+                                        <option value="VIII">Kelas VIII</option>
+                                        <option value="IX">Kelas IX</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Jam Ke / Sesi</label>
+                                    <input type="text" id="piket-session" placeholder="Contoh: Jam ke 1-2 (07:30 - 08:50)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Mata Pelajaran yang Diganti</label>
+                                    <select id="piket-subject" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Guru Tidak Masuk (Asal)</label>
+                                    <select id="piket-absent-teacher" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Guru Pengganti (Piket)</label>
+                                    <select id="piket-sub-teacher" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Alasan Berhalangan</label>
+                                    <select id="piket-reason" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600">
+                                        <option value="Sakit">Sakit</option>
+                                        <option value="Izin">Izin</option>
+                                        <option value="Dinas Luar">Dinas Luar</option>
+                                        <option value="Keperluan Lain">Keperluan Lain</option>
+                                    </select>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-[11px] font-bold text-slate-700 mb-1">Catatan / Tugas untuk Siswa</label>
+                                    <input type="text" id="piket-note" placeholder="Contoh: Kerjakan LKS halaman 15, kumpulkan di meja piket" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none focus:border-emerald-600">
+                                </div>
+                                <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+                                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-sm">
+                                        + Simpan Jadwal Piket
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-emerald-100 p-5 shadow-sm space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="font-extrabold text-slate-900 text-sm">Daftar Pergantian Guru Mapel</h3>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <input type="date" id="piket-filter-date" onchange="renderPiketTab()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold outline-none focus:border-emerald-600">
+                                    <select id="piket-filter-class" onchange="renderPiketTab()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold outline-none focus:border-emerald-600">
+                                        <option value="ALL">Semua Kelas</option>
+                                        <option value="VII">Kelas VII</option>
+                                        <option value="VIII">Kelas VIII</option>
+                                        <option value="IX">Kelas IX</option>
+                                    </select>
+                                    <button type="button" onclick="resetPiketFilter()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                                        Tampilkan Semua
+                                    </button>
+                                    <button type="button" onclick="exportPiketToExcel()" class="px-3 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">
+                                        Unduh Excel Piket
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="piket-list-container" class="overflow-x-auto"></div>
                         </div>
                     </div>
 
@@ -1987,7 +2080,8 @@
                     teacherAttendance: portalData.teacherAttendance || [],
                     studentLeaves: portalData.studentLeaves || [],
                     teacherLeaves: portalData.teacherLeaves || [],
-                    announcements: portalData.announcements || []
+                    announcements: portalData.announcements || [],
+                    teacherSubstitutes: portalData.teacherSubstitutes || []
                 }
             };
         }
@@ -2042,6 +2136,7 @@
                         if (Array.isArray(__portalBundle.studentLeaves)) portalData.studentLeaves = __portalBundle.studentLeaves;
                         if (Array.isArray(__portalBundle.teacherLeaves)) portalData.teacherLeaves = __portalBundle.teacherLeaves;
                         if (Array.isArray(__portalBundle.announcements)) portalData.announcements = __portalBundle.announcements;
+                        if (Array.isArray(__portalBundle.teacherSubstitutes)) portalData.teacherSubstitutes = __portalBundle.teacherSubstitutes;
                     }
                 }
                 if (Array.isArray(data.students) && data.students.length > 0) appState.students = data.students;
@@ -2139,7 +2234,7 @@
             return {
                 adminAccount: { ...DEFAULT_ADMIN_ACCOUNT },
                 elearningItems: [],
-                submissions: [{"id": "sub-1797477848713", "nis": "2024026", "grade": 90, "answer": "y", "itemId": "el-1797477809100", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-17", "fileAttachment": null}, {"id": "sub-1797474347491", "nis": "2024026", "grade": 90, "answer": "ipa adalah ilmu pengetahuan alam", "itemId": "el-1797474317397", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-17", "fileAttachment": null}, {"id": "sub-1797435268168", "nis": "2024026", "grade": 90, "answer": "bioteknologi adalah ilmu yang mempelajari tentang makhluk hidup dan seisinya adapun bioteknologi di bagi menjadi dua yaitu konvensional dan alami", "itemId": "el-1797435191230", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-16", "fileAttachment": null}, {"id": "sub-1797434030100", "nis": "2024026", "grade": 90, "answer": "ilmu makhluk hidup", "itemId": "el-1797433941581", "className": "IX", "studentName": "SYIFA AMELIA", "submittedAt": "2026-12-16", "fileAttachment": null}, {"id": "sub-1797429961272", "nis": "2026004", "grade": 89, "itemId": "el-1797429979030", "className": "VII", "answerText": "kokokk", "studentFile": null, "studentName": "MAULANA SYARIF HIDAYATULLAH", "submittedAt": "2026-12-16 21:06:01"}, {"id": "sub-1797429830653", "nis": "2026004", "grade": 85, "itemId": "el-1797429819316", "className": "VII", "answerText": "bio adalah", "studentFile": null, "studentName": "MAULANA SYARIF HIDAYATULLAH", "submittedAt": "2026-12-16 21:03:50"}],
+                submissions: [],
                 cbtExams: [],
                 cbtResults: [{"id": "res-1797429598146", "nis": "2026004", "date": "2026-12-16", "score": 0, "examId": "cbt-1797429544476", "subject": "Ilmu Pengetahuan Alam (IPA)", "className": "VII", "examTitle": "BIIO", "studentName": "MAULANA SYARIF HIDAYATULLAH", "correctCount": 0, "totalQuestions": 1}],
                 eraporGrades: {"2026001_Ganjil 2026/2027": {"Matematika": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Matematika."}, "Informatika": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Informatika."}, "Bahasa Sunda": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Bahasa Sunda."}, "Bahasa Inggris": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Bahasa Inggris."}, "Bahasa Indonesia": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Bahasa Indonesia."}, "Pendidikan Pancasila": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Pendidikan Pancasila."}, "Seni Budaya dan Prakarya": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Seni Budaya dan Prakarya."}, "Ilmu Pengetahuan Alam (IPA)": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Ilmu Pengetahuan Alam (IPA)."}, "Ilmu Pengetahuan Sosial (IPS)": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Ilmu Pengetahuan Sosial (IPS)."}, "Pendidikan Agama Islam dan Budi Pekerti": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Pendidikan Agama Islam dan Budi Pekerti."}, "Pendidikan Jasmani, Olahraga, dan Kesehatan": {"score": 0, "description": "Menunjukkan penguasaan yang sangat baik pada materi Pendidikan Jasmani, Olahraga, dan Kesehatan."}}, "2026004_Ganjil 2026/2027": {"Ilmu Pengetahuan Alam (IPA)": {"score": 0, "description": "Menunjukkan penguasaan yang baik pada materi Ilmu Pengetahuan Alam (IPA), perlu pengayaan lanjutan."}}, "2024001__Ganjil 2026/2027": {}, "2024002__Ganjil 2026/2027": {}, "2024003__Ganjil 2026/2027": {}, "2024004__Ganjil 2026/2027": {}, "2024005__Ganjil 2026/2027": {}, "2024006__Ganjil 2026/2027": {}, "2024007__Ganjil 2026/2027": {}, "2024008__Ganjil 2026/2027": {}, "2024009__Ganjil 2026/2027": {}, "2024010__Ganjil 2026/2027": {}, "2024011__Ganjil 2026/2027": {}, "2024012__Ganjil 2026/2027": {}, "2024013__Ganjil 2026/2027": {}, "2024014__Ganjil 2026/2027": {}, "2024015__Ganjil 2026/2027": {}, "2024016__Ganjil 2026/2027": {}, "2024017__Ganjil 2026/2027": {}, "2024018__Ganjil 2026/2027": {}, "2024019__Ganjil 2026/2027": {}, "2024020__Ganjil 2026/2027": {}, "2024021__Ganjil 2026/2027": {}, "2024022__Ganjil 2026/2027": {}, "2024023__Ganjil 2026/2027": {}, "2024024__Ganjil 2026/2027": {}, "2024025__Ganjil 2026/2027": {}, "2024026__Ganjil 2026/2027": {}, "2024027__Ganjil 2026/2027": {}, "2025001__Ganjil 2026/2027": {}, "2025002__Ganjil 2026/2027": {}, "2025003__Ganjil 2026/2027": {}, "2025004__Ganjil 2026/2027": {}, "2025005__Ganjil 2026/2027": {}, "2025006__Ganjil 2026/2027": {}, "2025007__Ganjil 2026/2027": {}, "2025008__Ganjil 2026/2027": {}, "2025009__Ganjil 2026/2027": {}, "2025010__Ganjil 2026/2027": {}, "2025011__Ganjil 2026/2027": {}, "2025012__Ganjil 2026/2027": {}, "2025013__Ganjil 2026/2027": {}, "2026001__Ganjil 2026/2027": {}, "2026002__Ganjil 2026/2027": {}, "2026003__Ganjil 2026/2027": {}, "2026004__Ganjil 2026/2027": {}, "2026005__Ganjil 2026/2027": {}, "2026006__Ganjil 2026/2027": {}, "2026007__Ganjil 2026/2027": {}, "2026008__Ganjil 2026/2027": {}, "2026009__Ganjil 2026/2027": {}, "2026010__Ganjil 2026/2027": {}},
@@ -2147,6 +2242,7 @@
                 teacherAttendance: [{"id": "tatt-1797429681816", "date": "2026-12-16", "status": "Hadir", "checkIn": "21:01:21", "checkOut": "21:01:45", "username": "guru_ipa", "teacherId": "tch-default-1", "walasClass": "", "teacherName": "Guru IPA & Informatika"}],
                 studentLeaves: [{"id": "sleave-1797429626925", "nis": "2026004", "date": "2026-12-16", "type": "Sakit", "reason": "Sakit flu", "status": "Disetujui", "className": "VII", "createdAt": "2026-12-16", "reviewedBy": "Administrator SMPI Nurul Ummah", "studentName": "MAULANA SYARIF HIDAYATULLAH", "fileAttachment": null}],
                 teacherLeaves: [{"id": "tleave-1797476985863", "date": "2026-12-17", "type": "Izin", "reason": "skit demam", "status": "Disetujui", "username": "ipa_informatika", "createdAt": "2026-12-17", "reviewedBy": "Administrator Sekolah", "walasClass": "", "teacherName": "Guru IPA & Informatika", "fileAttachment": null}],
+                teacherSubstitutes: [],
                 announcements: [{"id": "ann-1", "tag": "Info Akademik", "body": "Gunakan kartu barcode untuk absensi harian serta cek menu Tugas dan CBT secara berkala.", "date": "2026-12-16", "title": "Selamat Datang di Portal Akademik SMPI Nurul Ummah"}]
             };
         }
@@ -2162,7 +2258,7 @@
                 const rawPortal = localStorage.getItem(PORTAL_EXTRA_KEY);
                 if (rawPortal) {
                     const pp = JSON.parse(rawPortal);
-                    portalData = { ...createInitialPortalData(), ...pp, adminAccount: pp.adminAccount?.username ? pp.adminAccount : { ...DEFAULT_ADMIN_ACCOUNT }, teacherAccounts: Array.isArray(pp.teacherAccounts) ? pp.teacherAccounts : JSON.parse(JSON.stringify(DEFAULT_TEACHER_ACCOUNTS)), teacherAttendance: Array.isArray(pp.teacherAttendance) ? pp.teacherAttendance : [], studentLeaves: Array.isArray(pp.studentLeaves) ? pp.studentLeaves : [], teacherLeaves: Array.isArray(pp.teacherLeaves) ? pp.teacherLeaves : [], announcements: Array.isArray(pp.announcements) ? pp.announcements : [] };
+                    portalData = { ...createInitialPortalData(), ...pp, adminAccount: pp.adminAccount?.username ? pp.adminAccount : { ...DEFAULT_ADMIN_ACCOUNT }, teacherAccounts: Array.isArray(pp.teacherAccounts) ? pp.teacherAccounts : JSON.parse(JSON.stringify(DEFAULT_TEACHER_ACCOUNTS)), teacherAttendance: Array.isArray(pp.teacherAttendance) ? pp.teacherAttendance : [], studentLeaves: Array.isArray(pp.studentLeaves) ? pp.studentLeaves : [], teacherLeaves: Array.isArray(pp.teacherLeaves) ? pp.teacherLeaves : [], announcements: Array.isArray(pp.announcements) ? pp.announcements : [], teacherSubstitutes: Array.isArray(pp.teacherSubstitutes) ? pp.teacherSubstitutes : [] };
                 } else portalData = createInitialPortalData();
             } catch (e) { appState = createInitialBackupData(); portalData = createInitialPortalData(); }
         }
@@ -2189,7 +2285,7 @@
                 if (changedKeys.includes('exams')) patch.exams = portalData.cbtExams;
                 if (changedKeys.includes('exam_results')) patch.exam_results = portalData.cbtResults;
                 if (changedKeys.includes('grades')) patch.grades = portalData.eraporGrades;
-                if (changedKeys.some(k => ['teachers', 'teacher_att', 'leaves', 'admin', 'announcements'].includes(k))) patch.settings = buildBundledSettingsForCloud();
+                if (changedKeys.some(k => ['teachers', 'teacher_att', 'leaves', 'admin', 'announcements', 'piket'].includes(k))) patch.settings = buildBundledSettingsForCloud();
                 queuePartialCloudSync(patch);
             } else queuePartialCloudSync({ materials: portalData.elearningItems, submissions: portalData.submissions, exams: portalData.cbtExams, exam_results: portalData.cbtResults, grades: portalData.eraporGrades });
         }
@@ -2317,6 +2413,7 @@
             else if (tabName === 'elearning') renderStaffElearningTab();
             else if (tabName === 'cbt') renderStaffCbtTab();
             else if (tabName === 'erapor') renderStaffEraporTab();
+            else if (tabName === 'piket') renderPiketTab();
             else if (tabName === 'announcements') renderStaffAnnouncementsTab();
             else if (tabName === 'teachers') renderTeacherAccountsTab();
             else if (tabName === 'settings') renderSettingsForm();
@@ -2359,6 +2456,7 @@
             renderStaffElearningTab();
             renderStaffCbtTab();
             renderStaffEraporTab();
+            renderPiketTab();
             renderStaffAnnouncementsTab();
             renderTeacherAccountsTab();
             renderSettingsForm();
@@ -3206,6 +3304,185 @@
         function openAndPrintOfficialRapor(nis, customSem = null) { const s = appState.students.find(x => x.nis === nis); if (!s) return; const sem = customSem || document.getElementById('erapor-semester-select')?.value || 'Ganjil 2026/2027', g = portalData.eraporGrades[`${s.nis}__${sem}`] || {}, sheet = document.getElementById('rapor-print-sheet'); const walas = (portalData.teacherAccounts || []).find(t => t.walasClass === s.className)?.name || appState.settings.homeroomName; sheet.innerHTML = `<div style="font-family:Arial,sans-serif;padding:15px;"><div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #111;padding-bottom:10px;margin-bottom:14px;"><div style="width:62px;height:62px;">${SMPI_LOGO_HTML}</div><div style="text-align:center;flex:1;"><h2 style="margin:0;font-size:17px;">LAPORAN HASIL BELAJAR (e-RAPOR MERDEKA)</h2><h3 style="margin:4px 0 0 0;font-size:15px;">${escapeHTML(appState.settings.schoolName)}</h3></div></div><p style="font-size:12px;"><strong>Nama:</strong> ${escapeHTML(s.name)} | <strong>NIS:</strong> ${escapeHTML(s.nis)} | <strong>Kelas:</strong> ${escapeHTML(s.className)} | <strong>Semester:</strong> ${escapeHTML(sem)}</p><table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:10px;"><thead><tr style="background:#ecfdf5;"><th style="border:1px solid #333;padding:6px;">No</th><th style="border:1px solid #333;padding:6px;">Mapel</th><th style="border:1px solid #333;padding:6px;">Nilai</th><th style="border:1px solid #333;padding:6px;">Capaian</th></tr></thead><tbody>${SMP_SUBJECTS.map((sb, i) => `<tr><td style="border:1px solid #333;padding:5px;text-align:center;">${i + 1}</td><td style="border:1px solid #333;padding:5px;">${escapeHTML(sb)}</td><td style="border:1px solid #333;padding:5px;text-align:center;font-weight:bold;">${escapeHTML(g[sb]?.score || '-')}</td><td style="border:1px solid #333;padding:5px;font-size:11px;">${escapeHTML(g[sb]?.desc || '-')}</td></tr>`).join('')}</tbody></table><div style="display:flex;justify-content:space-between;margin-top:36px;font-size:12px;text-align:center;"><div>Kepala Sekolah,<br><br><br><strong>${escapeHTML(appState.settings.headmasterName)}</strong></div><div>Wali Kelas ${escapeHTML(s.className)},<br><br><br><strong>${escapeHTML(walas)}</strong></div></div></div>`; document.body.className = 'print-rapor-mode'; setTimeout(() => { window.print(); setTimeout(() => { document.body.className = 'bg-emerald-50/40 text-slate-800 antialiased min-h-screen flex flex-col'; sheet.innerHTML = ''; }, 500); }, 150); }
 
         function handleCreateAnnouncement(event) { event.preventDefault(); const title = document.getElementById('ann-title').value.trim(), tag = document.getElementById('ann-tag').value, body = document.getElementById('ann-body').value.trim(); if (!title || !body) return; portalData.announcements.unshift({ id: 'ann-' + Date.now(), title, tag, body, date: getLocalTodayDate(), author: currentUserSession?.name || 'Admin' }); savePortalData(false, ['announcements']); document.getElementById('ann-title').value = ''; document.getElementById('ann-body').value = ''; renderStaffAnnouncementsTab(); showToast('Pengumuman diterbitkan!', 'success'); }
+        function clearAllSubmissionGrades() {
+            const count = (portalData.submissions || []).length;
+            if (count === 0) { showToast('Rekapan nilai tugas sudah kosong.', 'info'); return; }
+            if (!confirm(`Hapus semua (${count}) data nilai & pengumpulan tugas siswa? Tindakan ini tidak bisa dibatalkan.`)) return;
+            portalData.submissions = [];
+            savePortalData(false, ['submissions']);
+            renderStaffElearningTab();
+            renderStaffEraporTab();
+            showToast('Semua nilai tugas berhasil dihapus!', 'success');
+        }
+
+        // ==================== MENU PIKET / GURU PENGGANTI ====================
+        function populatePiketFormDropdowns() {
+            const dateEl = document.getElementById('piket-date');
+            if (dateEl && !dateEl.value) dateEl.value = getLocalTodayDate();
+
+            const subjEl = document.getElementById('piket-subject');
+            if (subjEl && subjEl.options.length === 0) {
+                subjEl.innerHTML = SMP_SUBJECTS.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('');
+            }
+
+            const teachers = portalData.teacherAccounts || [];
+            const absentEl = document.getElementById('piket-absent-teacher');
+            const subEl = document.getElementById('piket-sub-teacher');
+            if (absentEl && subEl) {
+                const prevAbsent = absentEl.value;
+                const prevSub = subEl.value;
+                const opts = teachers.length > 0
+                    ? teachers.map(t => `<option value="${escapeHTML(t.name)}">${escapeHTML(t.name)}${t.subjects?.length ? ' (' + escapeHTML(t.subjects.join(', ')) + ')' : ''}</option>`).join('')
+                    : '<option value="-">Belum ada akun guru</option>';
+                absentEl.innerHTML = opts;
+                subEl.innerHTML = opts;
+                if (prevAbsent && [...absentEl.options].some(o => o.value === prevAbsent)) absentEl.value = prevAbsent;
+                if (prevSub && [...subEl.options].some(o => o.value === prevSub)) subEl.value = prevSub;
+                else if (subEl.options.length > 1) subEl.selectedIndex = 1;
+            }
+        }
+
+        function handleSavePiket(event) {
+            event.preventDefault();
+            const date = document.getElementById('piket-date').value || getLocalTodayDate();
+            const className = document.getElementById('piket-class').value;
+            const session = document.getElementById('piket-session').value.trim() || '-';
+            const subject = document.getElementById('piket-subject').value;
+            const absentTeacher = document.getElementById('piket-absent-teacher').value;
+            const substituteTeacher = document.getElementById('piket-sub-teacher').value;
+            const reason = document.getElementById('piket-reason').value;
+            const note = document.getElementById('piket-note').value.trim() || '-';
+
+            if (absentTeacher === substituteTeacher) {
+                showToast('Guru pengganti tidak boleh sama dengan guru yang tidak masuk!', 'error');
+                return;
+            }
+
+            if (!Array.isArray(portalData.teacherSubstitutes)) portalData.teacherSubstitutes = [];
+            portalData.teacherSubstitutes.unshift({
+                id: 'pkt-' + Date.now(),
+                date,
+                className,
+                session,
+                subject,
+                absentTeacher,
+                substituteTeacher,
+                reason,
+                note,
+                createdBy: currentUserSession?.name || 'Admin',
+                createdAt: new Date().toISOString()
+            });
+
+            document.getElementById('piket-session').value = '';
+            document.getElementById('piket-note').value = '';
+            savePortalData(false, ['piket']);
+            renderPiketTab();
+            showToast('Jadwal piket / guru pengganti berhasil disimpan!', 'success');
+        }
+
+        function deletePiketEntry(id) {
+            if (!confirm('Hapus catatan piket ini?')) return;
+            portalData.teacherSubstitutes = (portalData.teacherSubstitutes || []).filter(p => p.id !== id);
+            savePortalData(false, ['piket']);
+            renderPiketTab();
+            showToast('Catatan piket dihapus.', 'info');
+        }
+
+        function resetPiketFilter() {
+            const fd = document.getElementById('piket-filter-date');
+            const fc = document.getElementById('piket-filter-class');
+            if (fd) fd.value = '';
+            if (fc) fc.value = 'ALL';
+            renderPiketTab();
+        }
+
+        function renderPiketTab() {
+            populatePiketFormDropdowns();
+            const list = Array.isArray(portalData.teacherSubstitutes) ? portalData.teacherSubstitutes : [];
+            const today = getLocalTodayDate();
+            const todayCount = list.filter(p => p.date === today).length;
+
+            const badge = document.getElementById('badge-piket-today');
+            if (badge) { badge.textContent = todayCount; badge.classList.toggle('hidden', todayCount === 0); }
+            const summary = document.getElementById('piket-today-summary');
+            if (summary) summary.textContent = `Hari ini: ${todayCount} pergantian`;
+
+            const filterDate = document.getElementById('piket-filter-date')?.value || '';
+            const filterClass = document.getElementById('piket-filter-class')?.value || 'ALL';
+            const filtered = list.filter(p => {
+                if (filterDate && p.date !== filterDate) return false;
+                if (filterClass !== 'ALL' && p.className !== filterClass) return false;
+                return true;
+            });
+
+            const container = document.getElementById('piket-list-container');
+            if (!container) return;
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-500 font-semibold border border-dashed border-slate-200 rounded-xl">Belum ada catatan guru piket / pengganti.</div>`;
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-emerald-50 text-emerald-900 border-b border-emerald-200">
+                            <th class="p-2.5 font-extrabold">Tanggal / Jam</th>
+                            <th class="p-2.5 font-extrabold">Kelas &amp; Mapel</th>
+                            <th class="p-2.5 font-extrabold">Guru Tidak Masuk</th>
+                            <th class="p-2.5 font-extrabold">Guru Pengganti</th>
+                            <th class="p-2.5 font-extrabold">Alasan &amp; Catatan</th>
+                            <th class="p-2.5 font-extrabold text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        ${filtered.map(p => `
+                            <tr class="hover:bg-slate-50">
+                                <td class="p-2.5 whitespace-nowrap">
+                                    <div class="font-bold text-slate-900">${escapeHTML(p.date)}</div>
+                                    <div class="text-[11px] text-slate-500">${escapeHTML(p.session || '-')}</div>
+                                </td>
+                                <td class="p-2.5">
+                                    <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-extrabold mb-0.5">Kelas ${escapeHTML(p.className)}</span>
+                                    <div class="font-bold text-slate-800">${escapeHTML(p.subject)}</div>
+                                </td>
+                                <td class="p-2.5 font-semibold text-rose-700">${escapeHTML(p.absentTeacher)}</td>
+                                <td class="p-2.5 font-bold text-emerald-700">${escapeHTML(p.substituteTeacher)}</td>
+                                <td class="p-2.5">
+                                    <span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHTML(p.reason)}</span>
+                                    <div class="text-[11px] text-slate-600 mt-0.5">${escapeHTML(p.note || '-')}</div>
+                                </td>
+                                <td class="p-2.5 text-center">
+                                    <button type="button" onclick="deletePiketEntry('${escapeHTML(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">Hapus</button>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function exportPiketToExcel() {
+            const list = Array.isArray(portalData.teacherSubstitutes) ? portalData.teacherSubstitutes : [];
+            if (list.length === 0) { showToast('Belum ada data piket untuk diunduh.', 'info'); return; }
+            const rows = list.map((p, i) => ({
+                'No': i + 1,
+                'Tanggal': p.date,
+                'Jam Ke / Sesi': p.session || '-',
+                'Kelas': p.className,
+                'Mata Pelajaran': p.subject,
+                'Guru Tidak Masuk': p.absentTeacher,
+                'Guru Pengganti': p.substituteTeacher,
+                'Alasan': p.reason,
+                'Catatan / Tugas': p.note || '-',
+                'Dicatat Oleh': p.createdBy || '-'
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Piket Guru');
+            XLSX.writeFile(wb, `Rekap_Piket_Guru_${getLocalTodayDate()}.xlsx`);
+            showToast('File Excel piket berhasil diunduh!', 'success');
+        }
+
         function deleteAnnouncement(id) { portalData.announcements = (portalData.announcements || []).filter(a => a.id !== id); savePortalData(false, ['announcements']); renderStaffAnnouncementsTab(); }
         function renderStaffAnnouncementsTab() { const box = document.getElementById('staff-announcements-list'); if (!box) return; box.innerHTML = (portalData.announcements || []).map(a => `<div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 flex justify-between items-start gap-3"><div><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-700 text-white">${escapeHTML(a.tag)} • ${formatDateIndo(a.date)}</span><h4 class="font-bold text-sm mt-1">${escapeHTML(a.title)}</h4><p class="text-xs text-slate-600 mt-0.5">${escapeHTML(a.body)}</p></div><button onclick="deleteAnnouncement('${a.id}')" class="text-xs text-rose-600 font-bold">Hapus</button></div>`).join('') || '<p class="text-xs text-slate-400">Belum ada pengumuman.</p>'; }
 
